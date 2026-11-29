@@ -10,6 +10,7 @@ export const RELEASE_NOTES = {
     'Settings refuses anchor or pay frequency changes that would exclude validated Planner entries, including when resetting to defaults.',
     'Previously validated balances may look different after upgrading. Earlier calculations could use the latest recurring amount. Rent confirmed at $1,200 stays $1,200 after the schedule changes to $1,700.',
     'Review any affected historical balances. This correction changes displayed calculations and keeps the saved records intact.',
+    'Transfers between two chequing accounts or two savings accounts now leave the combined account balance unchanged. Historical Projected Chequing, Validated Chequing, or Projected Savings may increase where the destination credit was previously omitted. Saved transfers and their validation are preserved.',
     'The Planner grid highlights missing amounts and conflicting sources. Open an older cell to see when its source details could not be verified.',
     'Export Backup includes all 11 database stores. Before restoring, download the complete safety backup and confirm that you saved it.',
   ],

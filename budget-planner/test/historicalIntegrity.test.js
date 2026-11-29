@@ -59,6 +59,73 @@ function balance(planner, id, date = first) {
   return planner.projectionRows.find((row) => row.id === id).amountsByPeriod[date];
 }
 
+function manualTransfer(id, payPeriodDate, fromAccountId, toAccountId, amount, validated) {
+  return { id, date: payPeriodDate, payPeriodDate, fromAccountId, toAccountId,
+    amount, validated, transferType: 'account_transfer' };
+}
+
+const transferDefaults = {
+  ...defaults,
+  today: '2027-01-14',
+  accounts: [
+    { id: 'cash-a', type: 'chequing', startingBalance: 1000 },
+    { id: 'cash-b', type: 'chequing', startingBalance: 200 },
+    { id: 'bank-a', type: 'savings', startingBalance: 500 },
+    { id: 'bank-b', type: 'savings', startingBalance: 100 },
+  ],
+  scheduledItems: [],
+};
+
+test('Issue #63: same-type transfers conserve aggregate balances across December and January', () => {
+  const december = '2026-12-30';
+  const january = '2027-01-13';
+  const crossType = [
+    manualTransfer('confirmed-deposit', december, 'cash-a', 'bank-a', 100, true),
+    manualTransfer('draft-deposit', december, 'cash-b', 'bank-b', 70, false),
+    manualTransfer('confirmed-withdrawal', january, 'bank-a', 'cash-a', 30, true),
+    manualTransfer('draft-withdrawal', january, 'bank-b', 'cash-b', 20, false),
+  ];
+  const transfers = [
+    ...crossType,
+    manualTransfer('confirmed-internal-chequing', december, 'cash-a', 'cash-b', 50, true),
+    manualTransfer('draft-internal-chequing', december, 'cash-b', 'cash-a', 25, false),
+    manualTransfer('confirmed-internal-savings', december, 'bank-a', 'bank-b', 40, true),
+    manualTransfer('draft-internal-savings', december, 'bank-b', 'bank-a', 15, false),
+    manualTransfer('january-internal-chequing', january, 'cash-b', 'cash-a', 11, true),
+    manualTransfer('january-internal-savings', january, 'bank-a', 'bank-b', 7, false),
+  ];
+  const original = structuredClone(transfers);
+  const planner = buildPlannerRows({ ...transferDefaults, transfers });
+  const accountBalances = (date) =>
+    ['projected-chequing', 'validated-chequing', 'projected-savings']
+      .map((row) => balance(planner, row, date));
+  assert.deepEqual(accountBalances(first), [1200, 1200, 600]);
+  assert.deepEqual(accountBalances(december), [1030, 1100, 770]);
+  assert.deepEqual(accountBalances(january), [1080, 1130, 720]);
+  assert.deepEqual(accountBalances('2027-01-27'), [1080, 1130, 720]);
+  assert.equal(balance(planner, 'net-chequing-change', december), -170);
+  assert.equal(balance(planner, 'net-chequing-change', january), 50);
+  const crossOnly = buildPlannerRows({ ...transferDefaults, transfers: crossType });
+  assert.deepEqual(planner.projectionRows, crossOnly.projectionRows);
+  assert.deepEqual(transfers, original);
+});
+
+test('Issue #63: missing transfer endpoints retain only their previously recognized legs', () => {
+  const transfers = [
+    manualTransfer('missing-destination', first, 'cash-a', 'missing-bank', 12, true),
+    manualTransfer('missing-source-draft', first, null, 'cash-b', 6, false),
+    manualTransfer('missing-source', first, 'missing-cash', 'bank-a', 9, true),
+    manualTransfer('missing-destination-draft', first, 'bank-b', null, 7, false),
+    manualTransfer('neither-resolves', first, 'unknown-one', 'unknown-two', 10, true),
+  ];
+  const original = structuredClone(transfers);
+  const planner = buildPlannerRows({ ...transferDefaults, transfers });
+  assert.equal(balance(planner, 'projected-chequing'), 1194);
+  assert.equal(balance(planner, 'validated-chequing'), 1188);
+  assert.equal(balance(planner, 'projected-savings'), 602);
+  assert.deepEqual(transfers, original);
+});
+
 test('CP-03 and CP-05: rent stays at 1200 and validated chequing stays at 65', () => {
   const confirmedRent = entry(rent);
   const draft = {

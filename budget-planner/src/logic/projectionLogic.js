@@ -374,6 +374,14 @@ function calculateScheduledAccountEffects(
   );
 }
 
+function sumTransferEffectsForAccounts(effects, accountIds) {
+  return effects.reduce((total, effect) => {
+    const debit = accountIds.includes(effect.fromAccountId) ? effect.fromAmount : 0;
+    const credit = accountIds.includes(effect.toAccountId) ? effect.toAmount : 0;
+    return total + (debit + credit);
+  }, 0);
+}
+
   function calculateProjectionRows({
     payPeriods,
     rows,
@@ -469,47 +477,20 @@ function calculateScheduledAccountEffects(
       getTransferAccountEffects(transfer)
     );
 
-    const chequingTransferEffect = transferEffectsForPeriod.reduce(
-      (total, effect) => {
-        if (chequingAccountIds.includes(effect.fromAccountId)) {
-          return total + effect.fromAmount;
-        }
-
-        if (chequingAccountIds.includes(effect.toAccountId)) {
-          return total + effect.toAmount;
-        }
-
-        return total;
-      },
-      0
+    const chequingTransferEffect = sumTransferEffectsForAccounts(
+      transferEffectsForPeriod,
+      chequingAccountIds
     );
-    const validatedChequingTransferEffect = transferRecordsForPeriod
+    const validatedTransferEffects = transferRecordsForPeriod
       .filter((transfer) => transfer.validated)
-      .map((transfer) => getTransferAccountEffects(transfer))
-      .reduce((total, effect) => {
-        if (chequingAccountIds.includes(effect.fromAccountId)) {
-          return total + effect.fromAmount;
-        }
-
-        if (chequingAccountIds.includes(effect.toAccountId)) {
-          return total + effect.toAmount;
-        }
-
-        return total;
-      }, 0);
-    const savingsTransferEffect = transferEffectsForPeriod.reduce(
-      (total, effect) => {
-        if (savingsAccountIds.includes(effect.fromAccountId)) {
-          return total + effect.fromAmount;
-        }
-
-        if (savingsAccountIds.includes(effect.toAccountId)) {
-          return total + effect.toAmount;
-        }
-
-        return total;
-      },
-      0
+      .map(getTransferAccountEffects);
+    const validatedChequingTransferEffect = sumTransferEffectsForAccounts(
+      validatedTransferEffects,
+      chequingAccountIds
+    );
+    const savingsTransferEffect = sumTransferEffectsForAccounts(
+      transferEffectsForPeriod,
+      savingsAccountIds
     );
 
     chequingBalance +=

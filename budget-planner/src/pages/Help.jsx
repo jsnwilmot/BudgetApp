@@ -478,6 +478,11 @@ export default function Help() {
           selected, updates the bucket projection too.
         </p>
         <p>
+          Moving money between two accounts of the same type changes each
+          account but leaves the combined chequing or savings total unchanged.
+          Validated Chequing includes only manual transfers marked validated.
+        </p>
+        <p>
           Use manual adjustments for corrections, fees, interest, refunds, or
           unexpected changes that are not money moving between your own
           accounts.

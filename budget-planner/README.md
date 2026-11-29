@@ -217,6 +217,10 @@ Savings Buckets now separates current money from future forecast money.
 - Manual transfer records are saved one-off movements between user-owned
   accounts. They can be edited or deleted and are included separately from
   planner activity.
+- Transfers between two chequing accounts or two savings accounts leave the
+  combined balance for that account type unchanged. A transfer from chequing
+  to savings still reduces chequing and increases savings. Validated Chequing
+  includes only validated manual transfers.
 
 Do not add the same savings movement as both a validated planner transfer and
 a manual transfer record unless the extra record is intended to correct the
