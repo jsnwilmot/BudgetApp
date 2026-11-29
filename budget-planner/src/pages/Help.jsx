@@ -364,8 +364,9 @@ export default function Help() {
       <HelpCard title="Planner Years and Forecast">
         <p>
           Choose a Planner year or use Previous Year and Next Year above the
-          grid. Scroll within the grid to see its periods. Today returns to
-          the current pay period, even when it started in the previous year.
+          grid. Scroll within the grid to see its periods. The current pay
+          period has a teal header, a circular marker, and a column outline.
+          Today returns to that period, even when it started in the previous year.
           If that year contains saved entries dated before your Planner start,
           open them in Saved entries before the Planner start to see their
           amounts, notes, and source details. These records are read-only and

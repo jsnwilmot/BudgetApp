@@ -58,9 +58,45 @@ textarea {
 }
 
 .planner-last-entry-cell {
-  background: #ecfdf5 !important;
+  background-color: #ecfdf5 !important;
   box-shadow: inset 0 0 0 2px var(--color-finpath-teal);
   position: relative;
+}
+
+.planner-grid {
+  --planner-period-outline: #115e59;
+}
+
+.planner-current-period-tint {
+  --planner-period-tint: color-mix(in srgb, var(--color-finpath-teal) 10%, transparent);
+  background-image: linear-gradient(var(--planner-period-tint), var(--planner-period-tint));
+  background-position: left var(--planner-current-offset, 0px) top;
+  background-size: var(--planner-period-width) 100%;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+}
+
+.planner-current-period::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset-block: -1px;
+  left: calc(var(--planner-current-offset, 0px) - 1px);
+  width: var(--planner-period-width);
+  border-inline: 2px solid var(--planner-period-outline);
+}
+
+.planner-current-period-header {
+  background-color: var(--color-finpath-teal);
+  color: var(--color-finpath-navy);
+}
+
+.planner-current-period-header::after {
+  border-top: 2px solid var(--planner-period-outline);
+}
+
+.planner-grid tbody tr:last-child > .planner-current-period::after {
+  border-bottom: 2px solid var(--planner-period-outline);
 }
 
 table {

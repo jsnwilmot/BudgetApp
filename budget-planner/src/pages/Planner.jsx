@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ListChecks, MessageSquareText, Pencil } from 'lucide-react';
+import { CheckCircle2, CircleDot, ListChecks, MessageSquareText, Pencil } from 'lucide-react';
 import AlertList from '../components/AlertList';
 import SavedPlannerHistory from '../components/SavedPlannerHistory';
 import { isPlannerCellMarked } from '../logic/plannerLastEntryMarker';
@@ -103,6 +103,21 @@ function getCurrentPeriodSummary({ plannerData, plannerEntries, period }) {
   };
 }
 
+function PlannerSectionRow({ label, tone, columns, highlight }) {
+  return (
+    <tr className={tone}>
+      <th className={`sticky left-0 z-30 border border-slate-200 px-3 py-2 text-left text-sm font-bold ${tone}`}>
+        {label}
+      </th>
+      <td
+        colSpan={columns}
+        className={`border border-slate-200 px-3 py-2 ${tone}${highlight ? ' relative planner-current-period planner-current-period-tint' : ''}`}
+        style={highlight}
+      />
+    </tr>
+  );
+}
+
 function PlannerRow({
   row,
   payPeriods,
@@ -111,6 +126,7 @@ function PlannerRow({
   currency,
   onCellClick,
   today,
+  currentPeriodDate,
   leading,
   trailing,
 }) {
@@ -165,6 +181,8 @@ function PlannerRow({
             aria-colindex={leading + index + 2}
             className={`min-w-36 border border-slate-200 px-2 py-2 text-right text-sm ${getAmountClass(amount)} ${
               lastEntrySelected ? 'planner-last-entry-cell' : ''
+            } ${
+              period.date === currentPeriodDate ? 'relative planner-current-period planner-current-period-tint' : ''
             }`}
           >
             {canEdit ? (
@@ -266,10 +284,14 @@ export default function Planner({
   const trailing = periodCount - end;
   const visiblePeriods = payPeriods.slice(leading, end);
   const renderedColumns = visiblePeriods.length + Number(leading > 0) + Number(trailing > 0);
+  const currentPeriodDate = currentPayPeriod?.date;
+  const currentColumn = payPeriods.findIndex(({ date }) => date === currentPeriodDate);
+  // A section cell spans every period column, including the virtual spacers.
+  const sectionHighlight = currentColumn >= leading && currentColumn < end
+    ? { '--planner-current-offset': `${currentColumn * PERIOD_WIDTH}px` }
+    : undefined;
   const positionKey = `${year}|${payPeriods[0]?.date ?? ''}|${payPeriods[1]?.date ?? ''}|${todayRequest}`;
-  const currentIndex = selectedYear === null
-    ? payPeriods.findIndex(({ date }) => date === currentPayPeriod?.date)
-    : 0;
+  const currentIndex = selectedYear === null ? currentColumn : 0;
   const currency = settings?.currency || 'CAD';
   const incomeRows = viewData.rows.filter((row) => row.type === 'income');
   const expenseRows = viewData.rows.filter((row) => row.type === 'expense');
@@ -491,8 +513,11 @@ export default function Planner({
           ) : (
           <table
             aria-colcount={periodCount + 1}
-            className="table-fixed border-separate border-spacing-0"
-            style={{ width: viewport.itemWidth + periodCount * PERIOD_WIDTH }}
+            className="planner-grid table-fixed border-separate border-spacing-0"
+            style={{
+              width: viewport.itemWidth + periodCount * PERIOD_WIDTH,
+              '--planner-period-width': `${PERIOD_WIDTH}px`,
+            }}
           >
             <colgroup>
               <col style={{ width: viewport.itemWidth }} />
@@ -512,8 +537,22 @@ export default function Planner({
                     key={period.date}
                     scope="col"
                     aria-colindex={leading + index + 2}
-                    className="sticky top-0 z-30 min-w-36 border border-slate-200 bg-slate-900 px-3 py-3 text-right text-sm font-bold text-white"
+                    aria-current={period.date === currentPeriodDate ? 'date' : undefined}
+                    className={`sticky top-0 z-30 min-w-36 border border-slate-200 px-3 py-3 text-right text-sm font-bold ${
+                      period.date === currentPeriodDate
+                        ? 'planner-current-period planner-current-period-header'
+                        : 'bg-slate-900 text-white'
+                    }`}
                   >
+                    {period.date === currentPeriodDate && (
+                      <span
+                        aria-hidden="true"
+                        title="Current pay period"
+                        className="absolute left-2 top-1/2 -translate-y-1/2"
+                      >
+                        <CircleDot size={14} />
+                      </span>
+                    )}
                     <time dateTime={period.date}>{period.label} {period.date.slice(0, 4)}</time>
                   </th>
                 ))}
@@ -522,17 +561,8 @@ export default function Planner({
             </thead>
 
             <tbody>
-              <tr className="bg-emerald-100">
-                <th className="sticky left-0 z-30 border border-slate-200 bg-emerald-100 px-3 py-2 text-left text-sm font-bold text-emerald-950">
-                  Income
-                </th>
-                <td
-                  colSpan={Math.max(1, renderedColumns)}
-                  className="border border-slate-200 bg-emerald-100 px-3 py-2"
-                />
-              </tr>
-
-              
+              <PlannerSectionRow label="Income" tone="bg-emerald-100 text-emerald-950"
+                columns={renderedColumns} highlight={sectionHighlight} />
 
               {incomeRows.map((row) => (
                 <PlannerRow
@@ -540,6 +570,7 @@ export default function Planner({
                   row={row}
                   payPeriods={visiblePeriods}
                   today={today}
+                  currentPeriodDate={currentPeriodDate}
                   leading={leading}
                   trailing={trailing}
                   plannerEntries={plannerEntries}
@@ -549,15 +580,8 @@ export default function Planner({
                 />
               ))}
 
-              <tr className="bg-blue-100">
-              <th className="sticky left-0 z-30 border border-slate-200 bg-blue-100 px-3 py-2 text-left text-sm font-bold text-blue-950">
-                Expenses
-              </th>
-              <td
-                colSpan={Math.max(1, renderedColumns)}
-                className="border border-slate-200 bg-blue-100 px-3 py-2"
-              />
-            </tr>
+              <PlannerSectionRow label="Expenses" tone="bg-blue-100 text-blue-950"
+                columns={renderedColumns} highlight={sectionHighlight} />
 
               {expenseRows.map((row) => (
                 <PlannerRow
@@ -565,6 +589,7 @@ export default function Planner({
                   row={row}
                   payPeriods={visiblePeriods}
                   today={today}
+                  currentPeriodDate={currentPeriodDate}
                   leading={leading}
                   trailing={trailing}
                   plannerEntries={plannerEntries}
@@ -574,15 +599,8 @@ export default function Planner({
                 />
               ))}
 
-                <tr className="bg-slate-200">
-                  <th className="sticky left-0 z-30 border border-slate-200 bg-slate-200 px-3 py-2 text-left text-sm font-bold text-slate-950">
-                    Transfers to Savings
-                  </th>
-                  <td
-                    colSpan={Math.max(1, renderedColumns)}
-                    className="border border-slate-200 bg-slate-200 px-3 py-2"
-                  />
-                </tr>
+              <PlannerSectionRow label="Transfers to Savings" tone="bg-slate-200 text-slate-950"
+                columns={renderedColumns} highlight={sectionHighlight} />
 
               {transferRows.map((row) => (
                 <PlannerRow
@@ -590,6 +608,7 @@ export default function Planner({
                   row={row}
                   payPeriods={visiblePeriods}
                   today={today}
+                  currentPeriodDate={currentPeriodDate}
                   leading={leading}
                   trailing={trailing}
                   plannerEntries={plannerEntries}
@@ -599,15 +618,8 @@ export default function Planner({
                 />
               ))}
 
-            <tr className="bg-white">
-              <th className="sticky left-0 z-30 border border-slate-200 bg-white px-3 py-2 text-left text-sm font-bold text-slate-950">
-                Totals and Account Projection
-              </th>
-              <td
-                colSpan={Math.max(1, renderedColumns)}
-                className="border border-slate-200 bg-white px-3 py-2"
-              />
-            </tr>
+              <PlannerSectionRow label="Totals and Account Projection" tone="bg-white text-slate-950"
+                columns={renderedColumns} highlight={sectionHighlight} />
 
               {viewData.projectionRows.map((row) => (
                 <PlannerRow
@@ -615,6 +627,7 @@ export default function Planner({
                   row={row}
                   payPeriods={visiblePeriods}
                   today={today}
+                  currentPeriodDate={currentPeriodDate}
                   leading={leading}
                   trailing={trailing}
                   plannerEntries={plannerEntries}
