@@ -115,6 +115,11 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Add expense and confirm Reports expense and category totals change.
 - [ ] Manual account adjustment income/expense activity appears in report summary totals.
 - [ ] Add transfer and confirm Reports transfer totals change without inflating income or expenses.
+- [ ] In a synthetic database, transfer between two chequing accounts and
+  between two savings accounts. Confirm each combined total stays the same
+  across December and January. Confirm cross-type transfers still affect the
+  projected totals and only validated ones affect Validated Chequing. Run
+  `python3 test/browser/manual_transfer_balances.py` after building.
 - [ ] Add savings transfer or bucket-linked transfer and confirm savings movement updates.
 - [ ] Savings Buckets shows Current Projected Buckets, Current Validated Buckets, Final Projected Buckets, Current Savings Account Balance, and Current Savings vs Buckets Difference.
 - [ ] Scheduled transfer to a savings bucket appears in the future bucket projection.
