@@ -34,8 +34,8 @@ def confirmed(pay_date=DATE, **fields):
     }
 
 
-def track_writes(page):
-    page.evaluate("""() => {
+def track_writes(page, *, across_reload=False):
+    install = """() => {
       window.storageWrites = [];
       const transaction = IDBDatabase.prototype.transaction;
       IDBDatabase.prototype.transaction = function(names, mode, options) {
@@ -43,7 +43,10 @@ def track_writes(page):
         if (tx.mode === 'readwrite') window.storageWrites.push([...tx.objectStoreNames]);
         return tx;
       };
-    }""")
+    }"""
+    page.evaluate(install)
+    if across_reload:
+        page.add_init_script(f"({install})()")
 
 
 def period_table(page):

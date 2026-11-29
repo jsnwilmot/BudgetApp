@@ -67,6 +67,12 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Use Previous Year, the Planner year selector, Next Year, and Today
   with the keyboard. Confirm Today scrolls to the period containing the
   current date. On January 1 this may be a December start.
+- [ ] Run `python3 test/browser/active_pay_period.py` after building.
+  Confirm the teal header, circular marker, column tint and outline follow
+  today's local pay period across all four cadences. On January 1, 2027,
+  the 2026 view highlights December 30 and the 2027 view stays unmarked
+  until January 13. Check outline alignment through section dividers at
+  375px, 414px, and desktop, and verify the marked cells still edit by keyboard.
 - [ ] With a 3-month forecast, select full 2027, then a farther year and a
   year before the anchor. Check carry-forward, the empty state, and the
   separate 3-month Dashboard forecast.

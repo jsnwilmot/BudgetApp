@@ -91,6 +91,9 @@ separately recorded activity.
 Planner opens at the current pay period. Use **Previous Year**, **Planner
 year**, or **Next Year** to display a calendar year, then scroll inside the
 grid. **Today** returns to the current pay period and scrolls to its column.
+The period containing today's local date has a teal header, a circular
+marker, and an outlined column. If it started in another year, the
+highlight appears in its start year.
 Each period belongs to its start year, so Today can return to December when
 the current period spans January 1. If a selected year contains saved entries
 dated before the Planner start, open them in the read-only history section.
