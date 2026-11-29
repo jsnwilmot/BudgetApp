@@ -1,9 +1,9 @@
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.4.1';
 
 export const RELEASE_NOTES = {
   version: APP_VERSION,
   title: "What's New",
-  date: '2026-11-27',
+  date: '2026-11-29',
   highlights: [
     'Choose a calendar year in Planner or use Today to return to the current pay period. The Dashboard keeps your configured forecast range.',
     'Inspect saved entries dated before the Planner start in a separate read-only section. These entries stay outside calculated pay periods and totals.',
