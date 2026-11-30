@@ -217,7 +217,11 @@ export default function App() {
   const [manualAdjustments, setManualAdjustments] = useState(
     seedManualAdjustments
   );
-  const [savingsBuckets, setSavingsBuckets] = useState(seedSavingsBuckets);
+  const [storedSavingsBuckets, setSavingsBuckets] = useState(seedSavingsBuckets);
+  const savingsBuckets = useMemo(
+    () => storedSavingsBuckets.filter((bucket) => !bucket.deletedAt),
+    [storedSavingsBuckets]
+  );
   const [savingsBucketAdjustments, setSavingsBucketAdjustments] = useState(
     seedSavingsBucketAdjustments
   );
@@ -247,9 +251,7 @@ export default function App() {
     setScheduledItems(loadedData.scheduledItems);
     setAccounts(loadedData.accounts);
     setManualAdjustments(loadedData.manualAdjustments);
-    setSavingsBuckets(
-      loadedData.savingsBuckets.filter((bucket) => !bucket.deletedAt)
-    );
+    setSavingsBuckets(loadedData.savingsBuckets);
     setSavingsBucketAdjustments(loadedData.savingsBucketAdjustments);
     setTransfers(loadedData.transfers || []);
     setAppMetadata(normalizeAppMetadata(loadedData.appMetadata));
@@ -910,11 +912,10 @@ export default function App() {
       ]);
 
       setSavingsBuckets((currentBuckets) =>
-        currentBuckets
-          .filter((bucket) => bucket.id !== savedDeletedBucket.id)
-          .map((bucket) =>
-            bucket.id === savedTargetBucket.id ? savedTargetBucket : bucket
-          )
+        currentBuckets.map((bucket) => {
+          if (bucket.id === savedDeletedBucket.id) return savedDeletedBucket;
+          return bucket.id === savedTargetBucket.id ? savedTargetBucket : bucket;
+        })
       );
 
       setStatusMessage('Savings bucket deleted and funds moved.');
@@ -1434,6 +1435,8 @@ export default function App() {
             <Settings
               settings={settings}
               appData={appData}
+              deletedSavingsBucketIds={storedSavingsBuckets.filter((bucket) => bucket.deletedAt).map((bucket) => bucket.id)}
+              onReviewPage={handlePageChange}
               onSaveSettings={handleSaveSettings}
               onResetSettings={handleResetSettings}
               onImportData={handleImportData}

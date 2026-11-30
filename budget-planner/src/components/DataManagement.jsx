@@ -13,6 +13,12 @@ import { rowsToCsv } from "../utils/csv";
 import { getLocalToday } from "../logic/dateLogic";
 
 const ACTIVE_STORAGE_LABEL = "IndexedDB";
+const ACCOUNT_REVIEW_LABELS = {
+  "savings-buckets": "Review Savings Buckets",
+  "scheduled-items": "Review Scheduled Items",
+  accounts: "Review Accounts",
+  planner: "Review Planner",
+};
 
 function getDatedFileName(prefix, extension) {
   return `${prefix}-${getLocalToday()}.${extension}`;
@@ -271,6 +277,8 @@ function buildSavingsCsvRows(savingsBuckets, transfers) {
 
 export default function DataManagement({
   appData,
+  deletedSavingsBucketIds,
+  onReviewPage,
   onDataReload,
   onBackupExported,
   onImportData,
@@ -296,8 +304,10 @@ export default function DataManagement({
   const [, setHealthCheckNonce] = useState(0);
 
   const dataHealth = getDataHealthSummary(
-    appData && typeof appData === "object" ? appData : {}
+    appData && typeof appData === "object" ? appData : {},
+    deletedSavingsBucketIds
   );
+  const { accountReferenceIssues, orphanedPlannerEntries } = dataHealth.healthDetails;
 
   function clearMessages() {
     setSuccessMessage("");
@@ -835,6 +845,8 @@ export default function DataManagement({
                   dataHealth.referenceWarningCounts
                     .scheduledTransfersWithoutBucketLinks,
                 ],
+                ["Orphaned Planner entries", orphanedPlannerEntries.total],
+                ["Validated orphaned Planner entries", orphanedPlannerEntries.validated],
               ].map(([label, value]) => (
                 <div
                   key={label}
@@ -903,6 +915,35 @@ export default function DataManagement({
                 No serious data health warnings found in the loaded records.
               </div>
             ) : null}
+
+            {accountReferenceIssues.length > 0 && (
+              <details className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-amber-950">
+                  Account reference details ({accountReferenceIssues.length} affected {accountReferenceIssues.length === 1 ? "record" : "records"})
+                </summary>
+                <ul className="space-y-2">
+                  {accountReferenceIssues.map((issue) => (
+                    <li key={issue.key} className="break-anywhere rounded-lg border border-amber-200 bg-white p-3 text-sm text-slate-900">
+                      <p className="font-semibold">{issue.kind} · {issue.name}</p>
+                      {issue.date && <p>Date <time dateTime={issue.date}>{issue.date}</time></p>}
+                      {issue.payPeriodDate && <p>Pay period <time dateTime={issue.payPeriodDate}>{issue.payPeriodDate}</time></p>}
+                      <ul className="my-2 list-disc space-y-1 pl-5 text-slate-700">
+                        {issue.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                      </ul>
+                      {onReviewPage && (
+                        <button
+                          type="button"
+                          onClick={() => onReviewPage(issue.actionPage)}
+                          className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 font-medium hover:bg-slate-100"
+                        >
+                          {ACCOUNT_REVIEW_LABELS[issue.actionPage]}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
               <p className="font-semibold text-slate-950">

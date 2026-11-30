@@ -84,6 +84,7 @@ jobs:
           python test/browser/planner_cadence.py --chromium "$chromium"
           python test/browser/manual_transfer_balances.py --chromium "$chromium"
           python test/browser/active_pay_period.py --chromium "$chromium"
+          python test/browser/account_reference_diagnostics.py --chromium "$chromium"
 
       - name: Check build output and tracked files
         run: |

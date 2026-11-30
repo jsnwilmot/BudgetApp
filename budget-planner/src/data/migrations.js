@@ -8,7 +8,8 @@ import {
   appSettings as defaultAppSettings,
   categories as defaultCategories,
 } from './seedData';
-import { getSavedAmount } from '../logic/plannerHistory';
+import { getPlannerEntryIdentity, getSavedAmount } from '../logic/plannerHistory';
+import { getAccountReferenceIssues } from '../logic/accountReferenceDiagnostics';
 import { APP_VERSION } from './releaseNotes';
 
 export { APP_VERSION } from './releaseNotes';
@@ -1008,12 +1009,13 @@ function checkPlannerEntries(data, issues) {
       'Planner entries are not stored as an object.',
       'Export a backup before attempting repair. Planner entry keys should not be rewritten manually.'
     );
-    return;
+    return { total: 0, validated: 0 };
   }
 
-  const scheduledIds = new Set(safeArray(data.scheduledItems).map((item) => item.id));
+  const scheduledIds = new Set(safeArray(data.scheduledItems).filter((item) => item?.id != null).map((item) => String(item.id)));
   let emptyKeys = 0;
   let missingScheduledReferences = 0;
+  let validatedMissingScheduledReferences = 0;
   let invalidEntryShapes = 0;
 
   Object.entries(plannerEntries).forEach(([entryKey, entry]) => {
@@ -1023,9 +1025,10 @@ function checkPlannerEntries(data, issues) {
       return;
     }
 
-    const [scheduledItemId] = String(entryKey).split('__');
-    if (scheduledItemId && !scheduledIds.has(scheduledItemId)) {
+    const identity = getPlannerEntryIdentity(entryKey, entry);
+    if (identity && !scheduledIds.has(identity.id)) {
       missingScheduledReferences += 1;
+      if (safeBoolean(entry.validated)) validatedMissingScheduledReferences += 1;
     }
 
     if (
@@ -1059,9 +1062,10 @@ function checkPlannerEntries(data, issues) {
       'warning',
       'Planner entries reference missing scheduled items',
       `${missingScheduledReferences} planner entries reference scheduled items that are not currently saved.`,
-      'This can happen after old imports or deleted scheduled items. Do not rewrite keys unless you are intentionally cleaning data.'
+      'This can happen after old imports or deleted scheduled items. These entries stay outside calculated balances.'
     );
   }
+  return { total: missingScheduledReferences, validated: validatedMissingScheduledReferences };
 }
 
 function checkBudgetTargets(data, issues) {
@@ -1151,7 +1155,7 @@ function checkSavingsMovementRisks(data, issues) {
   }
 }
 
-export function getDataHealthDetails(data = {}) {
+export function getDataHealthDetails(data = {}, deletedSavingsBucketIds = []) {
   const sourceData = getHealthSourceData(data);
   const issues = [];
   const collections = getHealthCollectionRows(sourceData);
@@ -1160,9 +1164,24 @@ export function getDataHealthDetails(data = {}) {
   checkDateFields(sourceData, issues);
   checkAmountFields(sourceData, issues);
   checkReferenceHealth(sourceData, issues);
-  checkPlannerEntries(sourceData, issues);
+  const orphanedPlannerEntries = checkPlannerEntries(sourceData, issues);
   checkBudgetTargets(sourceData, issues);
   checkSavingsMovementRisks(sourceData, issues);
+
+  const accountReferenceIssues = getAccountReferenceIssues({
+    accounts: safeArray(sourceData.accounts),
+    savingsBuckets: safeArray(sourceData.savingsBuckets),
+    scheduledItems: safeArray(sourceData.scheduledItems),
+    manualAdjustments: safeArray(sourceData.manualAdjustments),
+    plannerEntries: isPlainObject(sourceData.plannerEntries)
+      ? sourceData.plannerEntries
+      : sourceData.planner?.entries || {},
+  }, deletedSavingsBucketIds);
+  if (accountReferenceIssues.length > 0) {
+    addHealthIssue(issues, 'warning', 'Account references need review',
+      'Some account or savings bucket links need attention.',
+      'Open Account reference details to see the affected records. Displayed balances can include transfers with unresolved links.');
+  }
 
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');
@@ -1170,6 +1189,8 @@ export function getDataHealthDetails(data = {}) {
   return {
     errors,
     warnings,
+    accountReferenceIssues,
+    orphanedPlannerEntries,
     info: [
       {
         id: 'info-backup-first',
@@ -1185,12 +1206,12 @@ export function getDataHealthDetails(data = {}) {
   };
 }
 
-export function getDataHealthSummary(data = {}) {
+export function getDataHealthSummary(data = {}, deletedSavingsBucketIds = []) {
   const safeData = getSafeAppData(data);
   const summary = getBackupSectionSummary(safeData);
   const warnings = getReferenceWarnings(safeData);
   const referenceWarningCounts = getReferenceWarningCounts(safeData);
-  const healthDetails = getDataHealthDetails(data);
+  const healthDetails = getDataHealthDetails(data, deletedSavingsBucketIds);
   const backupStatus = getBackupReminderStatus(
     safeData.appMetadata?.lastBackupAt
   );

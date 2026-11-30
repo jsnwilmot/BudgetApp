@@ -111,6 +111,11 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Data Health loads.
 - [ ] Data Health reports the currently loaded IndexedDB data and does not show stale full-app localStorage data.
 - [ ] Data Health shows collection counts.
+- [ ] With synthetic data, open Account reference details on desktop and mobile.
+  Check affected names, dates, review buttons, and total and validated orphan
+  counts. Include a healthy bucket-only scheduled transfer, a broken bucket link,
+  and a manual adjustment with a blank account. Compare balances and the 11
+  stored inventories before and after reviewing the warnings.
 - [ ] Run Health Check button works without changing data.
 - [ ] Existing healthy data shows no serious errors.
 - [ ] Transfer counts appear.

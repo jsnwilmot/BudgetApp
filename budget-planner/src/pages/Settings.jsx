@@ -112,6 +112,8 @@ function settingsErrorMessage(error, fallback) {
 export default function Settings({
   settings,
   appData,
+  deletedSavingsBucketIds,
+  onReviewPage,
   onSaveSettings,
   onResetSettings,
   onBackupExported,
@@ -365,6 +367,8 @@ export default function Settings({
 
       <DataManagement
         appData={appData}
+        deletedSavingsBucketIds={deletedSavingsBucketIds}
+        onReviewPage={onReviewPage}
         onBackupExported={onBackupExported}
         onImportData={onImportData}
         onRepairLocalData={onRepairLocalData}
