@@ -232,6 +232,13 @@ and direction match.
 
 ## Data Health Checks
 
+Choose **Review orphaned Planner history** in Data Health or Planner to see
+saved entries whose schedule is missing. The review covers all saved dates
+and filters by year, validation and overlap status. It shows saved source
+details and occurrences to review, with the number of validated entries
+listed separately. Orphaned entries are excluded from totals until reconciled.
+Account reference details lists each missing field and its saved account ID.
+
 When adding a savings bucket, choose its **Linked savings account** from
 your active Savings accounts. Existing buckets show the current link or
 the reason it needs review. To replace that link, choose an account, confirm

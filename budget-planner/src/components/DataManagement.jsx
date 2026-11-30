@@ -11,6 +11,7 @@ import {
 import { downloadTextFile } from "../utils/downloadFile";
 import { rowsToCsv } from "../utils/csv";
 import { getLocalToday } from "../logic/dateLogic";
+import useSavedPlannerReview from "../hooks/useSavedPlannerReview";
 
 const ACTIVE_STORAGE_LABEL = "IndexedDB";
 const ACCOUNT_REVIEW_LABELS = {
@@ -18,6 +19,7 @@ const ACCOUNT_REVIEW_LABELS = {
   "scheduled-items": "Review Scheduled Items",
   accounts: "Review Accounts",
   planner: "Review Planner",
+  transactions: "Review Transactions",
 };
 
 function getDatedFileName(prefix, extension) {
@@ -301,11 +303,13 @@ export default function DataManagement({
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const [, setHealthCheckNonce] = useState(0);
+  const [healthCheckNonce, setHealthCheckNonce] = useState(0);
+  const plannerReview = useSavedPlannerReview(healthCheckNonce);
 
   const dataHealth = getDataHealthSummary(
     appData && typeof appData === "object" ? appData : {},
-    deletedSavingsBucketIds
+    deletedSavingsBucketIds,
+    plannerReview?.review
   );
   const { accountReferenceIssues, orphanedPlannerEntries } = dataHealth.healthDetails;
 
@@ -845,8 +849,6 @@ export default function DataManagement({
                   dataHealth.referenceWarningCounts
                     .scheduledTransfersWithoutBucketLinks,
                 ],
-                ["Orphaned Planner entries", orphanedPlannerEntries.total],
-                ["Validated orphaned Planner entries", orphanedPlannerEntries.validated],
               ].map(([label, value]) => (
                 <div
                   key={label}
@@ -855,6 +857,17 @@ export default function DataManagement({
                   <dt className="text-slate-600">{label}</dt>
                   <dd className="font-semibold text-slate-950">
                     {Number.isFinite(Number(value)) ? Number(value) : 0}
+                  </dd>
+                </div>
+              ))}
+              {[
+                ["Orphaned Planner entries", orphanedPlannerEntries.total],
+                ["Validated orphaned Planner entries", orphanedPlannerEntries.validated],
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2">
+                  <dt className="text-slate-600">{label}</dt>
+                  <dd className="font-semibold text-slate-950">
+                    {plannerReview?.review ? value : plannerReview?.error ? "Unavailable" : "Checking…"}
                   </dd>
                 </div>
               ))}
@@ -869,6 +882,12 @@ export default function DataManagement({
             >
               Run Health Check
             </button>
+            {onReviewPage && (orphanedPlannerEntries.total > 0 || plannerReview?.review?.invalid.length > 0) && (
+              <button type="button" onClick={() => onReviewPage("planner-history")}
+                className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100">
+                Review orphaned Planner history
+              </button>
+            )}
           </div>
 
           <div className="mt-4 space-y-3">
@@ -929,6 +948,9 @@ export default function DataManagement({
                       {issue.payPeriodDate && <p>Pay period <time dateTime={issue.payPeriodDate}>{issue.payPeriodDate}</time></p>}
                       <ul className="my-2 list-disc space-y-1 pl-5 text-slate-700">
                         {issue.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                        {issue.missingFields.map(({ field, accountId }) => (
+                          <li key={field}>Missing account ID · <code>{field}</code> · {String(accountId)}</li>
+                        ))}
                       </ul>
                       {onReviewPage && (
                         <button

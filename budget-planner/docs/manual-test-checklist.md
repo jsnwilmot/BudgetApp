@@ -111,6 +111,11 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Data Health loads.
 - [ ] Data Health reports the currently loaded IndexedDB data and does not show stale full-app localStorage data.
 - [ ] Data Health shows collection counts.
+- [ ] In Data Health, check missing account IDs and their fields. Open
+  Review orphaned Planner history and compare its total and validated counts.
+  Filter by year, validation and overlap. Inspect a pre-anchor entry, a
+  cross-year candidate, and an invalid entry identity. Verify totals and
+  saved records remain unchanged.
 - [ ] Open a bucket with a broken account link. Close the editor and confirm
   Data Health still reports it. Reopen, select an active Savings account,
   confirm the replacement, and save. Verify the relevant warning clears

@@ -8,8 +8,8 @@ import {
   appSettings as defaultAppSettings,
   categories as defaultCategories,
 } from './seedData';
-import { getPlannerEntryIdentity, getSavedAmount } from '../logic/plannerHistory';
-import { getAccountReferenceIssues } from '../logic/accountReferenceDiagnostics';
+import { getSavedPlannerReview, getSavedAmount } from '../logic/plannerHistory';
+import { getAccountReferenceIssues, getMissingAccountFields } from '../logic/accountReferenceDiagnostics';
 import { APP_VERSION } from './releaseNotes';
 
 export { APP_VERSION } from './releaseNotes';
@@ -881,7 +881,7 @@ function checkReferenceHealth(data, issues) {
   let scheduledTransfersWithoutBuckets = 0;
 
   safeArray(data.scheduledItems).forEach((item) => {
-    if (item.accountId && !accountIds.has(item.accountId)) missingAccounts += 1;
+    missingAccounts += getMissingAccountFields(item, ['accountId'], accountIds).length;
     if (item.categoryId && !categoryIds.has(item.categoryId)) missingCategories += 1;
 
     const bucketId = item.savingsBucketId || item.bucketId;
@@ -895,7 +895,7 @@ function checkReferenceHealth(data, issues) {
   });
 
   safeArray(data.manualAdjustments).forEach((adjustment) => {
-    if (adjustment.accountId && !accountIds.has(adjustment.accountId)) missingAccounts += 1;
+    missingAccounts += getMissingAccountFields(adjustment, ['accountId'], accountIds).length;
     if (adjustment.categoryId && !categoryIds.has(adjustment.categoryId)) missingCategories += 1;
   });
 
@@ -913,15 +913,9 @@ function checkReferenceHealth(data, issues) {
       transferAccountIssues += 1;
     }
 
-    if (transfer.fromAccountId && !accountIds.has(transfer.fromAccountId)) {
-      missingAccounts += 1;
-      transferAccountIssues += 1;
-    }
-
-    if (transfer.toAccountId && !accountIds.has(transfer.toAccountId)) {
-      missingAccounts += 1;
-      transferAccountIssues += 1;
-    }
+    const missingEndpoints = getMissingAccountFields(transfer, ['fromAccountId', 'toAccountId'], accountIds).length;
+    missingAccounts += missingEndpoints;
+    transferAccountIssues += missingEndpoints;
 
     if (
       transfer.fromAccountId &&
@@ -940,7 +934,7 @@ function checkReferenceHealth(data, issues) {
       issues,
       'warning',
       'Missing account references',
-      `${missingAccounts} records reference missing accounts.`,
+      `${missingAccounts} account ${missingAccounts === 1 ? 'reference points' : 'references point'} to missing accounts.`,
       'Review account-linked scheduled items, adjustments, and transfers before relying on account totals.'
     );
   }
@@ -996,7 +990,7 @@ function checkReferenceHealth(data, issues) {
   }
 }
 
-function checkPlannerEntries(data, issues) {
+function checkPlannerEntries(data, issues, review) {
   const plannerEntries = isPlainObject(data.plannerEntries)
     ? data.plannerEntries
     : data.planner?.entries || {};
@@ -1012,10 +1006,8 @@ function checkPlannerEntries(data, issues) {
     return { total: 0, validated: 0 };
   }
 
-  const scheduledIds = new Set(safeArray(data.scheduledItems).filter((item) => item?.id != null).map((item) => String(item.id)));
+  const counts = review?.counts ?? getSavedPlannerReview(Object.entries(plannerEntries), safeArray(data.scheduledItems)).counts;
   let emptyKeys = 0;
-  let missingScheduledReferences = 0;
-  let validatedMissingScheduledReferences = 0;
   let invalidEntryShapes = 0;
 
   Object.entries(plannerEntries).forEach(([entryKey, entry]) => {
@@ -1023,12 +1015,6 @@ function checkPlannerEntries(data, issues) {
     if (!isPlainObject(entry)) {
       invalidEntryShapes += 1;
       return;
-    }
-
-    const identity = getPlannerEntryIdentity(entryKey, entry);
-    if (identity && !scheduledIds.has(identity.id)) {
-      missingScheduledReferences += 1;
-      if (safeBoolean(entry.validated)) validatedMissingScheduledReferences += 1;
     }
 
     if (
@@ -1056,16 +1042,16 @@ function checkPlannerEntries(data, issues) {
     );
   }
 
-  if (missingScheduledReferences > 0) {
+  if (counts.total > 0) {
     addHealthIssue(
       issues,
       'warning',
       'Planner entries reference missing scheduled items',
-      `${missingScheduledReferences} planner entries reference scheduled items that are not currently saved.`,
+      `${counts.total} planner entries reference scheduled items that are not currently saved.`,
       'This can happen after old imports or deleted scheduled items. These entries stay outside calculated balances.'
     );
   }
-  return { total: missingScheduledReferences, validated: validatedMissingScheduledReferences };
+  return counts;
 }
 
 function checkBudgetTargets(data, issues) {
@@ -1155,7 +1141,7 @@ function checkSavingsMovementRisks(data, issues) {
   }
 }
 
-export function getDataHealthDetails(data = {}, deletedSavingsBucketIds = []) {
+export function getDataHealthDetails(data = {}, deletedSavingsBucketIds = [], plannerReview) {
   const sourceData = getHealthSourceData(data);
   const issues = [];
   const collections = getHealthCollectionRows(sourceData);
@@ -1164,7 +1150,7 @@ export function getDataHealthDetails(data = {}, deletedSavingsBucketIds = []) {
   checkDateFields(sourceData, issues);
   checkAmountFields(sourceData, issues);
   checkReferenceHealth(sourceData, issues);
-  const orphanedPlannerEntries = checkPlannerEntries(sourceData, issues);
+  const orphanedPlannerEntries = checkPlannerEntries(sourceData, issues, plannerReview);
   checkBudgetTargets(sourceData, issues);
   checkSavingsMovementRisks(sourceData, issues);
 
@@ -1173,11 +1159,12 @@ export function getDataHealthDetails(data = {}, deletedSavingsBucketIds = []) {
     savingsBuckets: safeArray(sourceData.savingsBuckets),
     scheduledItems: safeArray(sourceData.scheduledItems),
     manualAdjustments: safeArray(sourceData.manualAdjustments),
+    transfers: safeArray(sourceData.transfers),
     plannerEntries: isPlainObject(sourceData.plannerEntries)
       ? sourceData.plannerEntries
       : sourceData.planner?.entries || {},
   }, deletedSavingsBucketIds);
-  if (accountReferenceIssues.length > 0) {
+  if (accountReferenceIssues.some(({ reasons }) => reasons.length > 0)) {
     addHealthIssue(issues, 'warning', 'Account references need review',
       'Some account or savings bucket links need attention.',
       'Open Account reference details to see the affected records. Displayed balances can include transfers with unresolved links.');
@@ -1206,12 +1193,12 @@ export function getDataHealthDetails(data = {}, deletedSavingsBucketIds = []) {
   };
 }
 
-export function getDataHealthSummary(data = {}, deletedSavingsBucketIds = []) {
+export function getDataHealthSummary(data = {}, deletedSavingsBucketIds = [], plannerReview) {
   const safeData = getSafeAppData(data);
   const summary = getBackupSectionSummary(safeData);
   const warnings = getReferenceWarnings(safeData);
   const referenceWarningCounts = getReferenceWarningCounts(safeData);
-  const healthDetails = getDataHealthDetails(data, deletedSavingsBucketIds);
+  const healthDetails = getDataHealthDetails(data, deletedSavingsBucketIds, plannerReview);
   const backupStatus = getBackupReminderStatus(
     safeData.appMetadata?.lastBackupAt
   );

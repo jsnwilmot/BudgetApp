@@ -258,6 +258,7 @@ export function buildPlannerRows({
         amountsByPeriod,
         sourcesByPeriod,
         historyWarningsByPeriod,
+        occurrenceCounts: placements,
       };
     });
 
