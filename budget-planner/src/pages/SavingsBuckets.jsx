@@ -8,12 +8,13 @@ import {
   formatCurrency,
 } from '../logic/projectionLogic';
 import { createNewTransfer } from '../logic/transferLogic';
+import { getSavingsBucketLinkStatus, isEligibleSavingsAccount } from '../logic/savingsBucketLink';
 
 function createNewBucket() {
   return {
     id: `bucket-${crypto.randomUUID()}`,
     name: '',
-    linkedAccountId: 'acct-savings',
+    linkedAccountId: null,
     startingAmount: 0,
     targetAmount: 0,
     active: true,
@@ -23,14 +24,23 @@ function createNewBucket() {
   };
 }
 
-function BucketEditor({ bucket, onCancel, onSave }) {
-  const [formState, setFormState] = useState({
-    ...bucket,
+function BucketEditor({ bucket, stored, accounts, onCancel, onSave }) {
+  const eligibleAccounts = accounts.filter(isEligibleSavingsAccount);
+  const currentAccount = accounts.find((account) => account.id === bucket.linkedAccountId);
+  const linkStatus = getSavingsBucketLinkStatus(bucket.linkedAccountId, currentAccount);
+  const initialFields = {
     name: bucket.name || '',
     startingAmount: bucket.startingAmount ?? 0,
     targetAmount: bucket.targetAmount ?? '',
     notes: bucket.notes ?? '',
-  });
+  };
+  const [formState, setFormState] = useState(initialFields);
+  const [selectedAccountId, setSelectedAccountId] = useState(() =>
+    stored && !linkStatus ? bucket.linkedAccountId : '');
+  const [confirmedLinkChange, setConfirmedLinkChange] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const replaceLink = Boolean(stored && selectedAccountId && selectedAccountId !== bucket.linkedAccountId);
 
   function updateField(fieldName, value) {
     setFormState((current) => ({
@@ -39,35 +49,58 @@ function BucketEditor({ bucket, onCancel, onSave }) {
     }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (saving) return;
+    setErrorMessage('');
 
-    const cleanedBucket = {
-      ...formState,
+    if ((!stored || selectedAccountId) &&
+        !eligibleAccounts.some((account) => account.id === selectedAccountId)) {
+      setErrorMessage('Choose an active Savings account.');
+      return;
+    }
+    if (replaceLink && !confirmedLinkChange) {
+      setErrorMessage('Confirm the linked savings account replacement before saving.');
+      return;
+    }
+
+    const cleanedFields = {
       name: String(formState.name || '').trim(),
       startingAmount: Number(formState.startingAmount) || 0,
       targetAmount:
         formState.targetAmount === '' ? undefined : Number(formState.targetAmount) || 0,
       notes: String(formState.notes || '').trim(),
-      active: true,
-      updatedAt: new Date().toISOString(),
     };
 
-    if (!cleanedBucket.name) {
+    if (!cleanedFields.name) {
+      setErrorMessage('Enter a bucket name.');
       return;
     }
 
-    onSave(cleanedBucket);
+    const changes = Object.fromEntries(Object.entries(cleanedFields).filter(([field]) =>
+      String(formState[field]) !== String(initialFields[field])));
+    const updatedBucket = stored
+      ? { id: bucket.id, ...changes }
+      : { ...bucket, ...cleanedFields, updatedAt: new Date().toISOString() };
+
+    setSaving(true);
+    try {
+      await onSave(updatedBucket, stored, selectedAccountId, confirmedLinkChange);
+    } catch (error) {
+      setErrorMessage(error.message || 'Could not save the savings bucket. Try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="fixed inset-0 z-50 w-full overflow-y-auto border-slate-200 bg-white p-4 shadow-2xl sm:inset-y-0 sm:left-auto sm:w-[460px] sm:border-l sm:p-5">
+    <div role="dialog" aria-labelledby="bucket-editor-title" className="fixed inset-0 z-50 w-full overflow-y-auto border-slate-200 bg-white p-4 shadow-2xl sm:inset-y-0 sm:left-auto sm:w-[460px] sm:border-l sm:p-5">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {bucket.isCustom && !bucket.updatedAt ? 'Add Savings Bucket' : 'Edit Savings Bucket'}
+            {stored ? 'Edit Savings Bucket' : 'Add Savings Bucket'}
           </p>
-          <h3 className="mt-1 break-words text-xl font-bold text-slate-950">
+          <h3 id="bucket-editor-title" className="mt-1 break-words text-xl font-bold text-slate-950">
             {bucket.name || 'New Savings Bucket'}
           </h3>
           <p className="mt-1 text-sm text-slate-500">
@@ -78,6 +111,7 @@ function BucketEditor({ bucket, onCancel, onSave }) {
         <button
           type="button"
           onClick={onCancel}
+          disabled={saving}
           className="rounded-lg border border-slate-200 px-3 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100"
         >
           Close
@@ -96,6 +130,49 @@ function BucketEditor({ bucket, onCancel, onSave }) {
             required
           />
         </label>
+
+        <div>
+          <label htmlFor="bucket-linked-account" className="text-sm font-medium text-slate-700">
+            Linked savings account
+          </label>
+          <select
+            id="bucket-linked-account"
+            aria-describedby="bucket-account-help"
+            aria-required={!stored}
+            value={selectedAccountId}
+            onChange={(event) => {
+              setSelectedAccountId(event.target.value);
+              setConfirmedLinkChange(false);
+              setErrorMessage('');
+            }}
+            className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+          >
+            <option value="">{stored ? 'Keep current link' : 'Choose a savings account'}</option>
+            {eligibleAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {eligibleAccounts.some((other) => other.id !== account.id && other.name === account.name)
+                  ? `${account.name} (${account.id})` : account.name}
+              </option>
+            ))}
+          </select>
+          <div id="bucket-account-help" className="mt-2 space-y-1 break-anywhere text-sm text-slate-600">
+            {stored && currentAccount && <p>Current link · {currentAccount.name}</p>}
+            {stored && linkStatus && <p className="font-medium text-amber-900">{linkStatus}</p>}
+            {eligibleAccounts.length === 0 && <p>Add or activate a Savings account in Manage → Accounts to choose a link.</p>}
+            <p>This link sets the bucket’s current account. Historical transfer destinations still need their original evidence.</p>
+          </div>
+          {replaceLink && (
+            <label className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              <input
+                type="checkbox"
+                checked={confirmedLinkChange}
+                onChange={(event) => setConfirmedLinkChange(event.target.checked)}
+                className="mt-0.5"
+              />
+              Confirm replacing the linked savings account
+            </label>
+          )}
+        </div>
 
         <label className="block">
           <span className="text-sm font-medium text-slate-700">
@@ -135,11 +212,13 @@ function BucketEditor({ bucket, onCancel, onSave }) {
           />
         </label>
 
+        {errorMessage && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{errorMessage}</p>}
         <button
           type="submit"
-          className="w-full rounded-xl bg-slate-950 px-4 py-2 font-semibold text-white hover:bg-slate-800"
+          disabled={saving || (!stored && eligibleAccounts.length === 0)}
+          className="w-full rounded-xl bg-slate-950 px-4 py-2 font-semibold text-white hover:bg-slate-800 disabled:bg-slate-300"
         >
-          Save Bucket
+          {saving ? 'Saving…' : 'Save Bucket'}
         </button>
       </form>
     </div>
@@ -443,6 +522,7 @@ export default function SavingsBuckets({
   plannerEntries = {},
   settings,
   onSaveSavingsBucket,
+  onReadSavingsBucketForEdit,
   onDeleteSavingsBucket,
   onSaveSavingsBucketAdjustment,
   onDeleteSavingsBucketAdjustment,
@@ -452,6 +532,8 @@ export default function SavingsBuckets({
   const [selectedAdjustment, setSelectedAdjustment] = useState(null);
   const [selectedTransfer, setSelectedTransfer] = useState(null);
   const [selectedBucket, setSelectedBucket] = useState(null);
+  const [loadingBucket, setLoadingBucket] = useState(false);
+  const [bucketEditorError, setBucketEditorError] = useState('');
   const [deleteBucket, setDeleteBucket] = useState(null);
   const currency = settings?.currency || 'CAD';
 
@@ -564,8 +646,20 @@ export default function SavingsBuckets({
     setSelectedTransfer(null);
   }
 
-  async function handleSaveBucket(bucket) {
-    await onSaveSavingsBucket(bucket);
+  async function handleEditBucket(id) {
+    setBucketEditorError('');
+    setLoadingBucket(true);
+    try {
+      setSelectedBucket(await onReadSavingsBucketForEdit(id));
+    } catch (error) {
+      setBucketEditorError(error.message || 'Could not open the savings bucket.');
+    } finally {
+      setLoadingBucket(false);
+    }
+  }
+
+  async function handleSaveBucket(bucket, stored, accountId, confirmedLinkChange) {
+    await onSaveSavingsBucket(bucket, stored, accountId, confirmedLinkChange);
     setSelectedBucket(null);
   }
 
@@ -598,7 +692,11 @@ export default function SavingsBuckets({
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => setSelectedBucket(createNewBucket())}
+            disabled={loadingBucket}
+            onClick={() => {
+              setBucketEditorError('');
+              setSelectedBucket({ bucket: createNewBucket(), stored: null });
+            }}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
           >
             <Plus size={16} />
@@ -827,7 +925,8 @@ export default function SavingsBuckets({
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
-                        onClick={() => setSelectedBucket(item.bucket)}
+                        disabled={loadingBucket}
+                        onClick={() => handleEditBucket(item.bucket.id)}
                         className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
                       >
                         Edit
@@ -946,9 +1045,12 @@ export default function SavingsBuckets({
         </div>
       </section>
 
+      {bucketEditorError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{bucketEditorError}</p>}
       {selectedBucket ? (
         <BucketEditor
-          bucket={selectedBucket}
+          bucket={selectedBucket.bucket}
+          stored={selectedBucket.stored}
+          accounts={accounts}
           onCancel={() => setSelectedBucket(null)}
           onSave={handleSaveBucket}
         />

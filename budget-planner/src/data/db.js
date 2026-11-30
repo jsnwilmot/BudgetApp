@@ -19,6 +19,7 @@ import {
   preserveLegacyPlannerSource,
 } from '../logic/plannerHistory';
 import { normalizeTransfer } from '../logic/transferLogic';
+import { isEligibleSavingsAccount } from '../logic/savingsBucketLink';
 import {
   APP_DATA_VERSION,
   APP_METADATA_ID,
@@ -1209,6 +1210,88 @@ export async function getAllSavingsBuckets() {
 
     request.onsuccess = () => {
       resolve((request.result || []).map((bucket) => normalizeSavingsBucketRecord(bucket)));
+    };
+  });
+}
+
+const BUCKET_EDITOR_FIELDS = ['name', 'startingAmount', 'targetAmount', 'notes'];
+const BUCKET_EDITOR_REVISION_FIELDS = [
+  ...BUCKET_EDITOR_FIELDS, 'id', 'bucketName', 'balance', 'amount', 'linkedAccountId', 'accountId',
+  'active', 'deletedAt', 'createdAt', 'updatedAt',
+];
+
+export async function getSavingsBucketForEdit(id) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES.savingsBuckets, 'readonly');
+    const request = transaction.objectStore(STORES.savingsBuckets).get(id);
+    resolveOnTransactionComplete({
+      transaction,
+      resolve,
+      reject,
+      value: () => request.result,
+      errorMessage: 'Could not open the savings bucket.',
+    });
+  }).then((stored) => {
+    if (!stored || stored.deletedAt) throw new Error('This bucket is no longer available. Refresh and try again.');
+    return { bucket: normalizeSavingsBucketRecord(stored), stored };
+  });
+}
+
+export async function saveSavingsBucketFromEditor(bucket, stored, selectedAccountId, confirmedLinkChange) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([STORES.savingsBuckets, STORES.accounts], 'readwrite');
+    const buckets = transaction.objectStore(STORES.savingsBuckets);
+    const currentRequest = buckets.get(bucket.id);
+    const accountRequest = selectedAccountId
+      ? transaction.objectStore(STORES.accounts).get(selectedAccountId)
+      : null;
+    let error;
+    let saved;
+    transaction.onabort = () => reject(error ?? new Error('Could not save the savings bucket. Try again.'));
+    transaction.oncomplete = () => resolve(saved);
+
+    const finalRead = accountRequest ?? currentRequest;
+    finalRead.onsuccess = () => {
+      try {
+        const current = currentRequest.result;
+        const conflict = stored
+          ? !current || current.deletedAt || BUCKET_EDITOR_REVISION_FIELDS.some((key) =>
+            !Object.is(current[key], stored[key]) || Object.hasOwn(current, key) !== Object.hasOwn(stored, key))
+          : current !== undefined;
+        if (conflict) throw new Error('This bucket changed in another view. Close the editor and reopen it before saving.');
+        if ((!stored || selectedAccountId) && !isEligibleSavingsAccount(accountRequest?.result)) {
+          throw new Error('The selected account is unavailable. Refresh and choose an active Savings account.');
+        }
+
+        if (!stored) {
+          saved = normalizeSavingsBucketRecord({ ...bucket, linkedAccountId: selectedAccountId });
+          buckets.add(saved);
+          return;
+        }
+
+        const original = normalizeSavingsBucketRecord(current);
+        const linkChanged = selectedAccountId && selectedAccountId !== original.linkedAccountId;
+        if (linkChanged && confirmedLinkChange !== true) {
+          throw new Error('Confirm the linked savings account replacement before saving.');
+        }
+        const edits = Object.fromEntries(BUCKET_EDITOR_FIELDS
+          .filter((field) => Object.hasOwn(bucket, field) && !Object.is(bucket[field], original[field]))
+          .map((field) => [field, bucket[field]]));
+        const hasOtherEdits = Object.keys(edits).length > 0;
+        const record = {
+          ...current,
+          ...edits,
+          ...(hasOtherEdits ? { updatedAt: new Date().toISOString() } : {}),
+          ...(linkChanged ? { linkedAccountId: selectedAccountId } : {}),
+        };
+        saved = normalizeSavingsBucketRecord(record);
+        if (linkChanged || hasOtherEdits) buckets.put(record);
+      } catch (cause) {
+        error = cause;
+        transaction.abort();
+      }
     };
   });
 }

@@ -111,6 +111,12 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Data Health loads.
 - [ ] Data Health reports the currently loaded IndexedDB data and does not show stale full-app localStorage data.
 - [ ] Data Health shows collection counts.
+- [ ] Open a bucket with a broken account link. Close the editor and confirm
+  Data Health still reports it. Reopen, select an active Savings account,
+  confirm the replacement, and save. Verify the relevant warning clears
+  while historical transfers and balances remain unchanged.
+- [ ] Open the same bucket in two tabs. Save a change in one and verify a
+  stale save in the other leaves the editor open with a conflict message.
 - [ ] With synthetic data, open Account reference details on desktop and mobile.
   Check affected names, dates, review buttons, and total and validated orphan
   counts. Include a healthy bucket-only scheduled transfer, a broken bucket link,

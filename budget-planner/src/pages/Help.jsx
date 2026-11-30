@@ -194,6 +194,12 @@ export default function Help() {
 
         <HelpCard title="Data Health">
           <p>
+            In Savings Buckets, choose an active Linked savings account when
+            adding a bucket. For an existing bucket, review its current link
+            and confirm any replacement before saving. Historical transfer
+            destinations still need their original evidence.
+          </p>
+          <p>
             Open Account reference details to see which buckets, transfers or
             adjustments need review. Follow the review button to open the
             relevant page. Data Health also counts saved Planner entries with
