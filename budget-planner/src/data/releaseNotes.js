@@ -1,9 +1,9 @@
-export const APP_VERSION = '2.4.1';
+export const APP_VERSION = '2.5.0';
 
 export const RELEASE_NOTES = {
   version: APP_VERSION,
   title: "What's New",
-  date: '2026-11-29',
+  date: '2026-11-30',
   highlights: [
     'Choose a calendar year in Planner or use Today to return to the current pay period. The Dashboard keeps your configured forecast range.',
     'The current pay period has a teal header, a circular marker, and a column outline, including when it started in the previous year.',
@@ -14,6 +14,6 @@ export const RELEASE_NOTES = {
     'Transfers between two chequing accounts or two savings accounts now leave the combined account balance unchanged. Historical Projected Chequing, Validated Chequing, or Projected Savings may increase where the destination credit was previously omitted. Saved transfers and their validation are preserved.',
     'The Planner grid highlights missing amounts and conflicting sources. Open an older cell to see when its source details could not be verified.',
     'Export Backup includes all 11 database stores. Before restoring, download the complete safety backup and confirm that you saved it.',
-    'Data Health identifies records with missing or conflicting account links and counts saved Planner entries without schedules. Review warnings before relying on affected balances.',
+    'Data Health identifies missing or conflicting account and savings bucket links, and counts orphaned Planner entries including validated ones. These new warnings may reveal existing issues; checking them does not change financial balances or stored records.',
   ],
 };
