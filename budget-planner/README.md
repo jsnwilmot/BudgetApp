@@ -232,6 +232,14 @@ and direction match.
 
 ## Data Health Checks
 
+Open **Account reference details** to review missing or conflicting links on
+savings buckets, scheduled transfers, saved Planner transfers and manual
+adjustments. A scheduled transfer can use its bucket’s linked savings account.
+The detail count is the number of affected records. Data Health also shows
+the total and validated counts of saved Planner entries without a schedule.
+Review buttons open the relevant page. The check leaves records and displayed
+balances unchanged, so unresolved links can still affect those balances.
+
 Settings > Data Management includes a non-destructive Data Health section. It
 shows record counts, detected warning/error counts, transfer reference counts,
 and plain-language guidance.

@@ -194,6 +194,13 @@ export default function Help() {
 
         <HelpCard title="Data Health">
           <p>
+            Open Account reference details to see which buckets, transfers or
+            adjustments need review. Follow the review button to open the
+            relevant page. Data Health also counts saved Planner entries with
+            no schedule, including how many were validated. Displayed balances
+            can still include transfers with unresolved links.
+          </p>
+          <p>
             Data Health checks your local FinPath records for missing links,
             duplicate IDs, invalid dates, invalid amounts, and transfer risks.
           </p>
