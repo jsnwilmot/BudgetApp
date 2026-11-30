@@ -1,5 +1,7 @@
+import { normalizePlannerEntriesRecord } from '../data/migrations';
 import { getSavedAmount, getSavedPlannerReviewAmount, getSavedPlannerSource, isConfirmedPlannerSource, isSavedPlannerEntryValidated } from './plannerHistory';
 import { getEntryKey } from './projectionLogic';
+import { normalizeScheduledItem } from './scheduledItemLogic';
 
 export const plannerOverlapLabels = {
   potential: 'Potential overlap',
@@ -19,6 +21,75 @@ function transferBucket(source) {
 
 function sourceAccount(source) {
   return sourceType(source) === 'transfer' ? source.fromAccountId ?? source.accountId : source.accountId;
+}
+
+export function getReviewAccountLabel(accountsById, id) {
+  if (id == null || id === '') return 'No account recorded';
+  const account = accountsById.get(id);
+  return account ? account.name?.trim?.() || 'Unnamed account' : 'Account not found';
+}
+
+export function getOccurrenceReferences(source, bucketsById) {
+  const bucketId = sourceType(source) === 'transfer' ? transferBucket(source) : undefined;
+  const bucket = bucketsById.get(bucketId);
+  const explicitDestination = source.toAccountId;
+  const hasDestination = explicitDestination != null && explicitDestination !== '';
+  const linkedDestination = !hasDestination && !bucket?.deletedAt
+    ? bucket?.linkedAccountId || bucket?.accountId : undefined;
+  return {
+    accountId: sourceAccount(source), bucketId, bucket, explicitDestination, linkedDestination,
+    destinationId: hasDestination ? explicitDestination : linkedDestination,
+  };
+}
+
+const settingsFields = ['payPeriodAnchorDate', 'payFrequencyDays', 'projectionMonths', 'monthlyBillAssignmentRule', 'currency'];
+const scheduleFields = [
+  'name', 'type', 'accountId', 'fromAccountId', 'toAccountId', 'bucketId', 'savingsBucketId', 'toBucketId',
+  'amount', 'startDate', 'endDate', 'frequency', 'dueDay', 'dueMonth', 'active', 'allowLineItems',
+];
+
+function comparisonEntry(entry) {
+  const source = entry.scheduledItemSnapshot;
+  const lines = entry.lineItems ?? [];
+  return [
+    entry.scheduledItemId, entry.payPeriodDate, entry.validated, entry.useActual, entry.plannedAmount,
+    entry.actualAmount, entry.historicalAmountNeedsReview, entry.historicalSourceNeedsReview,
+    entry.scheduledItemSnapshotProvenance, entry.notes,
+    source != null, source?.id, source?.name, source?.type, source?.accountId, source?.fromAccountId,
+    source?.toAccountId, source?.bucketId, source?.savingsBucketId, source?.toBucketId,
+    ...lines.flatMap(({ amount, description }) => [amount, description]),
+  ];
+}
+
+export function isPlannerReviewCurrent(snapshot, { settings, scheduledItems, plannerEntries }) {
+  if (settingsFields.some((field) => snapshot.settings[field] !== settings[field])) return false;
+  const currentSchedules = new Map(scheduledItems.map((item) => [item.id, normalizeScheduledItem(item)]));
+  if (snapshot.scheduledItems.length !== currentSchedules.size || snapshot.scheduledItems.some((record) => {
+    const saved = normalizeScheduledItem(record);
+    const loaded = currentSchedules.get(saved.id);
+    return !loaded || scheduleFields.some((field) => !Object.is(saved[field], loaded[field]));
+  })) return false;
+
+  // Compare fields used for the review and Planner amounts. Legacy line IDs and
+  // timestamps can be filled in by normalization without any saved edit.
+  const savedEntries = Object.entries(normalizePlannerEntriesRecord(Object.fromEntries(snapshot.entries)));
+  return savedEntries.length === Object.keys(plannerEntries).length && savedEntries.every(([key, entry]) => {
+    if (!Object.hasOwn(plannerEntries, key)) return false;
+    const saved = comparisonEntry(entry);
+    const loaded = comparisonEntry(plannerEntries[key]);
+    return saved.length === loaded.length && saved.every((field, index) => Object.is(field, loaded[index]));
+  });
+}
+
+function getAmountBasis(item, entry, validated, amount) {
+  if (amount === undefined) return 'Amount unavailable for this pay period';
+  if (entry?.lineItems?.length && (validated || item.allowLineItems)) {
+    return validated ? 'Validated saved line items' : 'Unvalidated saved line items';
+  }
+  if (entry?.useActual && (validated || !Number.isNaN(Number(entry.actualAmount)))) {
+    return validated ? 'Validated saved actual amount' : 'Unvalidated saved actual amount';
+  }
+  return validated ? 'Validated saved planned amount' : 'Schedule amount for this pay period';
 }
 
 export function getPlannerReviewSource(record) {
@@ -44,14 +115,16 @@ export function buildPlannerOverlapIndex(plannerData, plannerEntries, orphanDate
       const entry = plannerEntries[getEntryKey(row.id, date)];
       const validated = isSavedPlannerEntryValidated(entry);
       const warning = row.historyWarningsByPeriod[date];
+      const amount = validated && (warning?.amount || warning?.source === 'Source conflict')
+        ? undefined : getSavedAmount(row.amountsByPeriod[date]);
       const candidate = {
         id: row.id,
         name: row.name,
         source: row.item,
         validated,
         count,
-        amount: validated && (warning?.amount || warning?.source === 'Source conflict')
-          ? undefined : getSavedAmount(row.amountsByPeriod[date]),
+        amount,
+        amountBasis: getAmountBasis(row.item, entry, validated, amount),
       };
       const list = occurrences.get(date) ?? [];
       list.push(candidate);
@@ -71,10 +144,14 @@ function compareDetail(label, saved, current) {
 }
 
 export function assessPlannerOverlap(record, index) {
-  if (!record.id) return unknown('The saved entry identity needs review.');
-  const { source, verified } = getPlannerReviewSource(record);
-  if (!verified) return unknown('The original source could not be verified.');
+  if (!record.id) return unknown('Comparison is unavailable because the saved entry identity is invalid.');
+  if (!index) return unknown('Refresh FinPath to compare this entry with the current Planner.');
   if (!index.evaluated.has(record.date)) return unknown('This saved date is outside the evaluated Planner pay periods.');
+  const { source, verified } = getPlannerReviewSource(record);
+  if (!verified) return {
+    ...unknown('The original source could not be verified.'),
+    manualComparison: index.occurrences.get(record.date) ?? [],
+  };
 
   const type = sourceType(source);
   const isTransfer = type === 'transfer';

@@ -21,6 +21,7 @@ const ACCOUNT_REVIEW_LABELS = {
   planner: "Review Planner",
   transactions: "Review Transactions",
 };
+const ACCOUNT_FIELD_LABELS = { accountId: "Account", fromAccountId: "Source account", toAccountId: "Destination account" };
 
 function getDatedFileName(prefix, extension) {
   return `${prefix}-${getLocalToday()}.${extension}`;
@@ -948,10 +949,20 @@ export default function DataManagement({
                       {issue.payPeriodDate && <p>Pay period <time dateTime={issue.payPeriodDate}>{issue.payPeriodDate}</time></p>}
                       <ul className="my-2 list-disc space-y-1 pl-5 text-slate-700">
                         {issue.reasons.map((reason) => <li key={reason}>{reason}</li>)}
-                        {issue.missingFields.map(({ field, accountId }) => (
-                          <li key={field}>Missing account ID · <code>{field}</code> · {String(accountId)}</li>
+                        {issue.missingFields.map(({ field }) => (
+                          <li key={field}>{ACCOUNT_FIELD_LABELS[field]} · Account not found</li>
                         ))}
                       </ul>
+                      {issue.missingFields.length > 0 && (
+                        <details className="mb-2 text-slate-700">
+                          <summary className="min-h-11 cursor-pointer py-2 font-medium">Account reference technical details</summary>
+                          <ul className="list-disc pl-5">
+                            {issue.missingFields.map(({ field, accountId }) => (
+                              <li key={field}>Missing account ID · <code>{field}</code> · {String(accountId)}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                       {onReviewPage && (
                         <button
                           type="button"

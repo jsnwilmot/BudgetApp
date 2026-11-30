@@ -3,7 +3,7 @@ import {
 } from '../logic/plannerHistory';
 import { isPlannerCellMarked } from '../logic/plannerLastEntryMarker';
 import { formatCurrency } from '../logic/projectionLogic';
-import { getPlannerReviewSource, plannerOverlapLabels } from '../logic/plannerOverlap';
+import { getOccurrenceReferences, getPlannerReviewSource, getReviewAccountLabel, plannerOverlapLabels } from '../logic/plannerOverlap';
 
 function savedText(value) {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -13,32 +13,77 @@ function savedMoney(value, currency) {
   return value === undefined ? 'Unavailable' : formatCurrency(value, currency);
 }
 
-function OverlapDetails({ overlap, currency }) {
+function EvidenceFields({ fields }) {
+  return (
+    <dl className="space-y-1">
+      {fields.map(([label, value]) => (
+        <div key={label} className="flex flex-wrap gap-x-2 break-all">
+          <dt className="font-medium">{label}</dt>
+          <dd>{value || 'Unavailable'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function OccurrenceList({ candidates, label, names, currency }) {
+  return (
+    <ul aria-label={label} className="space-y-2">
+      {candidates.map((candidate) => {
+        const { source } = candidate;
+        const refs = getOccurrenceReferences(source, names.buckets);
+        return (
+          <li key={candidate.id} className="space-y-1 break-anywhere rounded-md border border-slate-200 bg-white p-2">
+            <p className="font-medium">{candidate.name}</p>
+            <p>{source.type} · {candidate.count} assigned {candidate.count === 1 ? 'occurrence' : 'occurrences'}</p>
+            <p>{candidate.validated ? 'Validated' : 'Unvalidated'} · Current amount {savedMoney(candidate.amount, currency)}</p>
+            <p>Amount basis · {candidate.amountBasis}</p>
+            <p>Schedule source account · {getReviewAccountLabel(names.accounts, refs.accountId)}</p>
+            <p>{refs.linkedDestination ? 'Current bucket-linked destination' : 'Schedule destination account'} · {getReviewAccountLabel(names.accounts, refs.destinationId)}</p>
+            {refs.bucketId && <p>Savings bucket · {savedText(refs.bucket?.name ?? refs.bucket?.bucketName) || 'Savings bucket not found'}</p>}
+            {candidate.comparisons && <p>{candidate.comparisons.join(' · ')}</p>}
+            <details className="text-slate-600">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium">Occurrence technical details</summary>
+              <EvidenceFields fields={[
+                ['Scheduled item ID', savedText(candidate.id)],
+                ['accountId', savedText(source.accountId)],
+                ['fromAccountId', savedText(source.fromAccountId)],
+                ['toAccountId', savedText(source.toAccountId)],
+                ['Bucket ID', savedText(refs.bucketId)],
+                ['Current bucket-linked account ID', savedText(refs.linkedDestination)],
+              ]} />
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function OverlapDetails({ overlap, currency, names }) {
   return (
     <div className="space-y-2 rounded-lg bg-slate-50 p-3">
       <p className="font-semibold">{plannerOverlapLabels[overlap.status]}</p>
       <p>{overlap.reason}</p>
       {overlap.candidates.length > 0 && (
-        <ul aria-label="Potential matching occurrences" className="space-y-2">
-          {overlap.candidates.map((candidate) => (
-            <li key={candidate.id} className="space-y-1 break-anywhere rounded-md border border-slate-200 bg-white p-2">
-              <p className="font-medium">{candidate.name}</p>
-              <p>Scheduled item ID · {candidate.id}</p>
-              <p>{candidate.source.type} · {candidate.count} assigned {candidate.count === 1 ? 'occurrence' : 'occurrences'}</p>
-              <p>{candidate.validated ? 'Validated' : 'Unvalidated'} · Current amount {savedMoney(candidate.amount, currency)}</p>
-              <p>Schedule account · {savedText(candidate.source.fromAccountId ?? candidate.source.accountId) || 'Unavailable'}</p>
-              <p>Schedule destination · {savedText(candidate.source.toAccountId) || 'Unavailable'}</p>
-              <p>Schedule bucket · {savedText(candidate.source.bucketId ?? candidate.source.savingsBucketId ?? candidate.source.toBucketId) || 'Unavailable'}</p>
-              <p>{candidate.comparisons.join(' · ')}</p>
-            </li>
-          ))}
-        </ul>
+        <OccurrenceList candidates={overlap.candidates} label="Potential matching occurrences" currency={currency} names={names} />
+      )}
+      {overlap.manualComparison && (
+        <section aria-label="Source unverified. Compare manually." className="space-y-2">
+          <h4 className="font-semibold">Source unverified. Compare manually.</h4>
+          {overlap.manualComparison.length > 0 ? (
+            <>
+              <p>These are current scheduled occurrences assigned to the same pay period. Each needs independent evidence of any match.</p>
+              <OccurrenceList candidates={overlap.manualComparison} label="Same-period occurrences for manual comparison" currency={currency} names={names} />
+            </>
+          ) : <p>Planner generated no current scheduled occurrences for this pay period.</p>}
+        </section>
       )}
     </div>
   );
 }
 
-export function SavedEntry({ record, marker, currency, overlap }) {
+export function SavedEntry({ record, marker, currency, overlap, names }) {
   const { id, date, key } = record;
   const entry = record.entry ?? {};
   const inReview = Boolean(overlap);
@@ -54,12 +99,19 @@ export function SavedEntry({ record, marker, currency, overlap }) {
   const lineItems = Array.isArray(entry.lineItems) ? entry.lineItems : [];
   const notes = savedText(entry.notes);
   const displayKey = key instanceof Date ? key.toISOString() : savedText(key) || JSON.stringify(key);
+  const accountFields = [
+    ['Saved account ID', savedText(visibleSource?.accountId)],
+    ['Saved destination account ID', savedText(visibleSource?.toAccountId)],
+  ];
   const fields = [
     ['Entry key', displayKey],
     ['Scheduled item ID', id],
     ['Saved type', savedText(visibleSource?.type)],
-    ['Saved account ID', savedText(visibleSource?.accountId)],
-    ['Saved destination account ID', savedText(visibleSource?.toAccountId)],
+    ...(inReview ? [
+      ['Saved account reference', getReviewAccountLabel(names.accounts, visibleSource?.accountId)],
+      ...(visibleSource?.fromAccountId != null ? [['Saved source account reference', getReviewAccountLabel(names.accounts, visibleSource.fromAccountId)]] : []),
+      ['Saved destination account reference', getReviewAccountLabel(names.accounts, visibleSource?.toAccountId)],
+    ] : accountFields),
     ['Saved category ID', savedText(visibleSource?.categoryId)],
     ['Saved savings bucket ID', savedText(visibleSource?.bucketId ?? visibleSource?.savingsBucketId)],
     ['Planned amount', planned === undefined ? '' : formatCurrency(planned, currency)],
@@ -70,7 +122,6 @@ export function SavedEntry({ record, marker, currency, overlap }) {
     ['Saved pay-period date', savedText(entry.payPeriodDate)],
     ['Saved name', savedText(visibleSource?.name)],
     ['Snapshot source ID', savedText(visibleSource?.id)],
-    ['Saved source account ID', savedText(visibleSource?.fromAccountId)],
     ['Saved alternate bucket ID', savedText(visibleSource?.savingsBucketId)],
     ['Saved target bucket ID', savedText(visibleSource?.toBucketId)],
     ['Historical source provenance', savedText(entry.scheduledItemSnapshotProvenance)],
@@ -101,14 +152,13 @@ export function SavedEntry({ record, marker, currency, overlap }) {
         ) : !verified && (
           <p>The original source details could not be verified. Any source details shown come from the saved record.</p>
         )}
-        <dl className="space-y-1">
-          {fields.filter(([, value]) => inReview || value).map(([label, value]) => (
-            <div key={label} className="flex flex-wrap gap-x-2 break-all">
-              <dt className="font-medium">{label}</dt>
-              <dd>{value || 'Unavailable'}</dd>
-            </div>
-          ))}
-        </dl>
+        <EvidenceFields fields={fields.filter(([, value]) => inReview || value)} />
+        {inReview && accountFields.some(([, value]) => value || savedText(visibleSource?.fromAccountId)) && (
+          <details className="text-slate-600">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium">Saved account technical details</summary>
+            <EvidenceFields fields={[...accountFields, ['Saved source account ID', savedText(visibleSource?.fromAccountId)]]} />
+          </details>
+        )}
         {notes && <p className="whitespace-pre-wrap break-words"><strong>Notes</strong> {notes}</p>}
         {lineItems.length > 0 && (
           <ul aria-label="Saved line items" className="list-disc space-y-1 pl-5">
@@ -123,7 +173,7 @@ export function SavedEntry({ record, marker, currency, overlap }) {
             })}
           </ul>
         )}
-        {inReview && <OverlapDetails overlap={overlap} currency={currency} />}
+        {inReview && <OverlapDetails overlap={overlap} currency={currency} names={names} />}
       </div>
     </details>
   );

@@ -911,12 +911,19 @@ export async function resetBudgetTargets() {
   return replaceBudgetTargets([]);
 }
 
-export async function readSavedPlannerHistory() {
+export async function readSavedPlannerHistory({ includeComparison = false } = {}) {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction([STORES.plannerEntries, STORES.scheduledItems], 'readonly');
+    const stores = [STORES.plannerEntries, STORES.scheduledItems];
+    if (includeComparison) stores.push(STORES.appSettings, STORES.accounts, STORES.savingsBuckets);
+    const transaction = db.transaction(stores, 'readonly');
     const entries = transaction.objectStore(STORES.plannerEntries).getAll();
     const schedules = transaction.objectStore(STORES.scheduledItems).getAll();
+    const comparison = includeComparison && {
+      settings: transaction.objectStore(STORES.appSettings).get(SETTINGS_ID),
+      accounts: transaction.objectStore(STORES.accounts).getAll(),
+      savingsBuckets: transaction.objectStore(STORES.savingsBuckets).getAll(),
+    };
     resolveOnTransactionComplete({
       transaction,
       resolve,
@@ -924,6 +931,11 @@ export async function readSavedPlannerHistory() {
       value: () => ({
         entries: entries.result.map((entry) => [entry.entryKey, entry]),
         scheduledItems: schedules.result,
+        ...(comparison && {
+          settings: normalizeAppSettings(comparison.settings.result),
+          accounts: comparison.accounts.result,
+          savingsBuckets: comparison.savingsBuckets.result,
+        }),
       }),
       errorMessage: 'Could not read saved Planner history.',
     });

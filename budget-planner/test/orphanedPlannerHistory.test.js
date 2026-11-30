@@ -8,10 +8,11 @@ const hooks = registerHooks({
     return next(specifier.startsWith('.') && !extname(specifier) ? `${specifier}.js` : specifier, context);
   },
 });
-const { getSavedPlannerReview, getConfirmedAmount } = await import('../src/logic/plannerHistory.js');
+const { getSavedPlannerReview, getConfirmedAmount, summarizeOrphanedPlannerHistory } = await import('../src/logic/plannerHistory.js');
 const { buildPlannerRows } = await import('../src/logic/projectionLogic.js');
-const { assessPlannerOverlap, buildPlannerOverlapIndex, getPlannerReviewSource } = await import('../src/logic/plannerOverlap.js');
-const { getDataHealthDetails } = await import('../src/data/migrations.js');
+const { assessPlannerOverlap, buildPlannerOverlapIndex, getOccurrenceReferences, getPlannerReviewSource,
+  getReviewAccountLabel, isPlannerReviewCurrent } = await import('../src/logic/plannerOverlap.js');
+const { getDataHealthDetails, normalizeAppSettingsRecord, normalizePlannerEntriesRecord } = await import('../src/data/migrations.js');
 hooks.deregister();
 
 const december = '2026-12-30';
@@ -161,4 +162,99 @@ test('review preserves inputs and orphan entries have zero effect on existing pr
   overlap(entry, schedules, entries);
   assert.deepEqual(entries, before);
   assert.deepEqual(build(schedules, entries).projectionRows, build(schedules).projectionRows);
+});
+
+test('manual comparison lists all generated same-period types without promoting uncertain source evidence', () => {
+  const schedules = [
+    schedule('deposit', { type: 'income', amount: 250, accountId: 'synthetic-cash' }),
+    schedule('saving', { amount: 900, bucketId: 'another-bucket' }),
+    schedule('bill', { type: 'expense', allowLineItems: true, amount: 50 }),
+    schedule('later', { startDate: january }),
+    schedule('inactive', { active: false }),
+  ];
+  const entries = {
+    [`saving__${december}`]: { validated: true, plannedAmount: 125 },
+    [`bill__${december}`]: { validated: false, lineItems: [{ amount: 12 }, { amount: 23 }] },
+  };
+  for (const evidence of [
+    { scheduledItemSnapshot: undefined },
+    { scheduledItemSnapshotProvenance: 'unverified-current-source' },
+    { scheduledItemSnapshot: { ...snapshot, id: 'conflict' } },
+  ]) {
+    const result = overlap(historical(december, evidence), schedules, entries);
+    assert.equal(result.status, 'unknown');
+    assert.deepEqual(result.candidates, []);
+    assert.deepEqual(result.manualComparison.map(({ id, amount, validated, amountBasis }) =>
+      [id, amount, validated, amountBasis]), [
+      ['deposit', 250, false, 'Schedule amount for this pay period'],
+      ['saving', 125, true, 'Validated saved planned amount'],
+      ['bill', 35, false, 'Unvalidated saved line items'],
+    ]);
+  }
+  const verified = overlap(historical(), schedules, entries);
+  assert.equal(verified.status, 'none');
+  assert.equal(verified.manualComparison, undefined);
+});
+
+test('comparison with an invalid identity, outside date, or stale Planner is unavailable', () => {
+  const unverified = historical('2030-01-12', { scheduledItemSnapshot: undefined });
+  const outside = overlap(unverified, [schedule('candidate')]);
+  assert.equal(outside.status, 'unknown');
+  assert.match(outside.reason, /outside the evaluated/);
+  assert.equal(outside.manualComparison, undefined);
+  const invalid = assessPlannerOverlap({ key: 'malformed' }, null);
+  assert.match(invalid.reason, /identity is invalid/);
+  assert.equal(invalid.manualComparison, undefined);
+  const stale = assessPlannerOverlap(historical(), null);
+  assert.equal(stale.status, 'unknown');
+  assert.match(stale.reason, /Refresh FinPath/);
+  assert.deepEqual(stale.candidates, []);
+});
+
+test('summary separates the anchor boundary from exact evaluated-period membership', () => {
+  const review = getSavedPlannerReview([
+    ['before__2025-04-01', { validated: true }],
+    [`at-anchor__${anchor}`, { validated: 'true' }],
+    ['after-off-cadence__2026-06-04', { validated: true }],
+    ['future__2030-01-12', { validated: false }],
+    ['invalid', { validated: true }],
+  ], []);
+  assert.deepEqual(summarizeOrphanedPlannerHistory(review.orphans, anchor, new Set([anchor])), {
+    validatedBefore: 1, validatedOnOrAfter: 2, earliest: '2025-04-01', latest: '2030-01-12',
+    outside: 3, validatedOnOrAfterOutside: 1,
+  });
+  assert.equal(summarizeOrphanedPlannerHistory(review.orphans, anchor).outside, undefined);
+});
+
+test('account labels use exact records and distinguish explicit from current bucket-linked destinations', () => {
+  const accountNames = new Map([['bank', { name: 'Savings account', active: false }]]);
+  const bucket = { id: 'bucket', name: 'Reserve', linkedAccountId: 'bank' };
+  const buckets = new Map([[bucket.id, bucket]]);
+  assert.equal(getReviewAccountLabel(accountNames, 'bank'), 'Savings account');
+  assert.equal(getReviewAccountLabel(accountNames, 'missing-bank'), 'Account not found');
+  assert.equal(getReviewAccountLabel(accountNames, undefined), 'No account recorded');
+  const explicit = getOccurrenceReferences({ type: 'transfer', bucketId: 'bucket', toAccountId: 'missing-bank' }, buckets);
+  assert.equal(explicit.destinationId, 'missing-bank');
+  assert.equal(explicit.linkedDestination, undefined);
+  const linked = getOccurrenceReferences({ type: 'transfer', bucketId: 'bucket' }, buckets);
+  assert.equal(linked.destinationId, 'bank');
+  assert.equal(linked.bucket.name, 'Reserve');
+});
+
+test('changes to stored schedules, entries or cadence invalidate manual comparison until refreshed', () => {
+  const settings = normalizeAppSettingsRecord({ payPeriodAnchorDate: anchor, payFrequencyDays: 14 });
+  const scheduledItems = [schedule('saving')];
+  const key = `saving__${december}`;
+  const entries = [[key, { entryKey: key, validated: true, lineItems: [{ amount: 12 }] }]];
+  const plannerEntries = normalizePlannerEntriesRecord(Object.fromEntries(entries));
+  const loaded = { settings, scheduledItems, plannerEntries };
+  const snapshot = { settings, scheduledItems, entries };
+  assert.equal(isPlannerReviewCurrent(snapshot, loaded), true);
+  for (const changes of [
+    { scheduledItems: [{ ...scheduledItems[0], amount: 900 }] },
+    { scheduledItems: [] },
+    { entries: [[key, { ...entries[0][1], lineItems: [{ amount: 13 }] }]] },
+    { entries: [[key, { ...entries[0][1], validated: false }]] },
+    { settings: { ...settings, payFrequencyDays: 28 } },
+  ]) assert.equal(isPlannerReviewCurrent({ ...snapshot, ...changes }, loaded), false);
 });

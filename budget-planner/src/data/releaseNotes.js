@@ -5,7 +5,7 @@ export const RELEASE_NOTES = {
   title: "What's New",
   date: '2026-11-30',
   highlights: [
-    'Review saved Planner entries whose schedules are missing, including validated entries and potential overlaps. Data Health shows the records and fields behind missing account warnings.',
+    'Review saved Planner entries whose schedules are missing, see how many fall before the current Planner start, and compare current same-period occurrences when the saved source cannot be verified. Data Health shows missing account references with their original IDs in technical details.',
     'Choose an active linked Savings account when adding a bucket. To correct an existing link, choose the intended account, confirm the replacement, and save. The link-only update does not change financial calculations or rewrite saved historical transfers.',
     'Choose a calendar year in Planner or use Today to return to the current pay period. The Dashboard keeps your configured forecast range.',
     'The current pay period has a teal header, a circular marker, and a column outline, including when it started in the previous year.',

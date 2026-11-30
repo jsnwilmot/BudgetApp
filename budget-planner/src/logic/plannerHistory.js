@@ -50,6 +50,19 @@ export function isSavedPlannerEntryValidated(entry) {
   return entry?.validated === true || entry?.validated === 'true';
 }
 
+export function summarizeOrphanedPlannerHistory(orphans, anchor, evaluated) {
+  const validatedBefore = orphans.filter(({ date, validated }) => validated && date < anchor).length;
+  const validatedOnOrAfter = orphans.filter(({ date, validated }) => validated && date >= anchor).length;
+  const outside = evaluated && orphans.filter(({ date }) => !evaluated.has(date));
+  return {
+    validatedBefore, validatedOnOrAfter,
+    earliest: orphans[0]?.date,
+    latest: orphans.at(-1)?.date,
+    outside: outside?.length,
+    validatedOnOrAfterOutside: outside?.filter(({ date, validated }) => validated && date >= anchor).length,
+  };
+}
+
 export function getSavedAmount(value) {
   if (typeof value !== 'number' &&
       (typeof value !== 'string' || !value.trim())) return undefined;

@@ -234,10 +234,17 @@ and direction match.
 
 Choose **Review orphaned Planner history** in Data Health or Planner to see
 saved entries whose schedule is missing. The review covers all saved dates
-and filters by year, validation and overlap status. It shows saved source
-details and occurrences to review, with the number of validated entries
-listed separately. Orphaned entries are excluded from totals until reconciled.
-Account reference details lists each missing field and its saved account ID.
+and filters by year, validation and overlap status. The summary shows how
+many validated entries fall before or on and after the current Planner anchor,
+and how many saved dates are outside the evaluated pay periods. Orphaned
+entries are excluded from totals until reconciled.
+
+**Source unverified. Compare manually.** shows current occurrences assigned
+to the same pay period when the saved source cannot be verified. The amount
+basis identifies saved validated amounts and amounts from the current plan.
+Verify each possible match separately. Refresh FinPath when prompted after
+another tab changes the data. Open technical details for original account
+IDs, or for the fields behind **Account not found** in Data Health.
 
 When adding a savings bucket, choose its **Linked savings account** from
 your active Savings accounts. Existing buckets show the current link or

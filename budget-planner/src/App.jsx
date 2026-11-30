@@ -1314,8 +1314,9 @@ export default function App() {
             <OrphanedPlannerHistory
               plannerData={plannerData}
               plannerEntries={plannerEntries}
+              scheduledItems={scheduledItems}
+              settings={settings}
               marker={plannerLastEntryMarker}
-              currency={settings.currency}
               onBack={() => handlePageChange('planner')}
             />
           ) : null}
