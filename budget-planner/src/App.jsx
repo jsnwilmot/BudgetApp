@@ -93,6 +93,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Help = lazy(() => import('./pages/Help'));
 const Manage = lazy(() => import('./pages/Manage'));
 const Planner = lazy(() => import('./pages/Planner'));
+const OrphanedPlannerHistory = lazy(() => import('./pages/OrphanedPlannerHistory'));
 const Reports = lazy(() => import('./pages/Reports'));
 const SavingsBuckets = lazy(() => import('./pages/SavingsBuckets'));
 const ScheduledItems = lazy(() => import('./pages/ScheduledItems'));
@@ -1305,6 +1306,18 @@ export default function App() {
               settings={settings}
               alerts={plannerAlerts}
               onCellClick={setSelectedCell}
+              onReviewOrphans={() => handlePageChange('planner-history')}
+            />
+          ) : null}
+
+          {currentPage === 'planner-history' ? (
+            <OrphanedPlannerHistory
+              plannerData={plannerData}
+              plannerEntries={plannerEntries}
+              scheduledItems={scheduledItems}
+              settings={settings}
+              marker={plannerLastEntryMarker}
+              onBack={() => handlePageChange('planner')}
             />
           ) : null}
 

@@ -21,6 +21,7 @@ const managePageIds = [
 ];
 
 const subPageLabels = {
+  'planner-history': 'Planner history',
   'scheduled-items': 'Scheduled Items',
   accounts: 'Accounts',
   'savings-buckets': 'Savings Buckets',
@@ -81,6 +82,7 @@ export default function AppShell({ currentPage, onPageChange, children }) {
   }
 
   function isNavItemActive(itemId) {
+    if (itemId === 'planner' && currentPage === 'planner-history') return true;
     if (itemId === 'manage') {
       return managePageIds.includes(currentPage);
     }

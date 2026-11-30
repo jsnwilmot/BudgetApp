@@ -5,6 +5,11 @@ function isBlank(value) {
   return value == null || (typeof value === 'string' && !value.trim());
 }
 
+export function getMissingAccountFields(record, fields, accounts) {
+  return fields.filter((field) => record[field] && !accounts.has(record[field]))
+    .map((field) => ({ field, accountId: record[field] }));
+}
+
 function linkedAccountId(bucket) {
   return bucket.linkedAccountId || bucket.accountId;
 }
@@ -61,22 +66,25 @@ export function getAccountReferenceIssues({
   savingsBuckets,
   scheduledItems,
   manualAdjustments,
+  transfers = [],
   plannerEntries,
 }, deletedSavingsBucketIds = []) {
   const accountsById = new Map(accounts.filter((account) => !isBlank(account?.id)).map((account) => [account.id, account]));
+  const accountIds = new Set(accounts.map((account) => account.id));
   const bucketsById = new Map(savingsBuckets.filter((bucket) => !isBlank(bucket?.id)).map((bucket) => [bucket.id, bucket]));
   const deletedBucketIds = new Set(deletedSavingsBucketIds);
   const scheduleIds = new Set(scheduledItems.filter((item) => item?.id != null).map((item) => String(item.id)));
   const issues = [];
 
-  function add(kind, name, actionPage, reasons, date, payPeriodDate) {
-    if (reasons.length === 0) return;
+  function add(kind, name, actionPage, reasons, date, payPeriodDate, missingFields = []) {
+    if (reasons.length === 0 && missingFields.length === 0) return;
     issues.push({
       key: issues.length,
       kind,
       name: typeof name === 'string' && name.trim() ? name : 'Unnamed record',
       actionPage,
       reasons,
+      missingFields,
       date: isValidDateString(date) ? date : '',
       payPeriodDate: isValidDateString(payPeriodDate) ? payPeriodDate : '',
     });
@@ -89,9 +97,11 @@ export function getAccountReferenceIssues({
   }
 
   for (const schedule of scheduledItems) {
-    if (!schedule || getProjectionType(schedule.type) !== 'transfer') continue;
-    add('Scheduled transfer', schedule.name, 'scheduled-items',
-      scheduleIssues(schedule, accountsById, bucketsById, deletedBucketIds), schedule.startDate);
+    if (!schedule) continue;
+    const isTransfer = getProjectionType(schedule.type) === 'transfer';
+    add(isTransfer ? 'Scheduled transfer' : 'Scheduled item', schedule.name, 'scheduled-items',
+      isTransfer ? scheduleIssues(schedule, accountsById, bucketsById, deletedBucketIds) : [], schedule.startDate, '',
+      getMissingAccountFields(schedule, ['accountId'], accountIds));
   }
 
   for (const adjustment of manualAdjustments) {
@@ -102,7 +112,15 @@ export function getAccountReferenceIssues({
     else if (!account) issue = 'Referenced account could not be found.';
     else if (account.active === false) issue = 'Referenced account is inactive or archived and needs review.';
     add('Manual adjustment', adjustment.name || adjustment.notes || adjustment.adjustmentType,
-      'accounts', issue ? [issue] : [], adjustment.date, adjustment.payPeriodDate);
+      'accounts', issue ? [issue] : [], adjustment.date, adjustment.payPeriodDate,
+      getMissingAccountFields(adjustment, ['accountId'], accountIds));
+  }
+
+  for (const transfer of transfers) {
+    if (!transfer) continue;
+    add('Manual transfer', transfer.name || transfer.notes || transfer.transferType,
+      'transactions', [], transfer.date, transfer.payPeriodDate,
+      getMissingAccountFields(transfer, ['fromAccountId', 'toAccountId'], accountIds));
   }
 
   for (const [key, entry] of Object.entries(plannerEntries)) {

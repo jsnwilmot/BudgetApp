@@ -252,6 +252,7 @@ export default function Planner({
   settings,
   alerts = [],
   onCellClick,
+  onReviewOrphans,
 }) {
   const gridScrollRef = useRef(null);
   const positionedView = useRef(null);
@@ -348,6 +349,10 @@ export default function Planner({
             Rolling calculations extend through {plannerData.calculationEndDate}.
           </p>
         )}
+        <button type="button" onClick={onReviewOrphans}
+          className="mt-3 min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100">
+          Review orphaned Planner history
+        </button>
       </div>
 
       <AlertList

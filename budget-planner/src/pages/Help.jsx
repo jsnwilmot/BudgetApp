@@ -194,6 +194,16 @@ export default function Help() {
 
         <HelpCard title="Data Health">
           <p>
+            Choose Review orphaned Planner history to inspect saved entries
+            whose schedules are missing. Filter by year, validation, or overlap
+            status. The summary shows validated entries before and after the
+            current Planner start and entries outside the evaluated pay periods.
+            When a saved source cannot be verified, compare current same-period
+            occurrences and check the basis of each amount. Verify possible
+            matches separately. If another tab changed the data, refresh when
+            prompted. Expand technical details for original fields and account IDs.
+          </p>
+          <p>
             In Savings Buckets, choose an active Linked savings account when
             adding a bucket. For an existing bucket, review its current link
             and confirm any replacement before saving. Historical transfer

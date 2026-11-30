@@ -27,6 +27,42 @@ export function getSavedPlannerEntriesBeforeAnchor(plannerEntries, anchor) {
   );
 }
 
+export function getSavedPlannerReview(entries, scheduledItems) {
+  const scheduledIds = new Set(scheduledItems.filter((item) => item?.id != null).map((item) => String(item.id)));
+  const orphans = [];
+  const invalid = [];
+  let validated = 0;
+  for (const [key, entry] of entries) {
+    const identity = Array.isArray(entry) ? null : getPlannerEntryIdentity(key, entry);
+    const isValidated = isSavedPlannerEntryValidated(entry);
+    if (!identity) {
+      invalid.push({ key, entry, validated: isValidated });
+    } else if (!scheduledIds.has(identity.id)) {
+      orphans.push({ ...identity, key, entry, validated: isValidated });
+      if (isValidated) validated += 1;
+    }
+  }
+  orphans.sort((left, right) => left.date.localeCompare(right.date) || left.key.localeCompare(right.key));
+  return { orphans, invalid, scheduledIds, counts: { total: orphans.length, validated } };
+}
+
+export function isSavedPlannerEntryValidated(entry) {
+  return entry?.validated === true || entry?.validated === 'true';
+}
+
+export function summarizeOrphanedPlannerHistory(orphans, anchor, evaluated) {
+  const validatedBefore = orphans.filter(({ date, validated }) => validated && date < anchor).length;
+  const validatedOnOrAfter = orphans.filter(({ date, validated }) => validated && date >= anchor).length;
+  const outside = evaluated && orphans.filter(({ date }) => !evaluated.has(date));
+  return {
+    validatedBefore, validatedOnOrAfter,
+    earliest: orphans[0]?.date,
+    latest: orphans.at(-1)?.date,
+    outside: outside?.length,
+    validatedOnOrAfterOutside: outside?.filter(({ date, validated }) => validated && date >= anchor).length,
+  };
+}
+
 export function getSavedAmount(value) {
   if (typeof value !== 'number' &&
       (typeof value !== 'string' || !value.trim())) return undefined;
@@ -43,6 +79,10 @@ export function getConfirmedAmount(entry) {
     return getSavedAmount(amounts.reduce((total, amount) => total + amount, 0));
   }
   return getSavedAmount(entry.useActual ? entry.actualAmount : entry.plannedAmount);
+}
+
+export function getSavedPlannerReviewAmount(entry) {
+  return getConfirmedAmount({ ...entry, useActual: entry.useActual === true || entry.useActual === 'true' });
 }
 
 export function getSavedPlannerSource(entry, sourceId) {
