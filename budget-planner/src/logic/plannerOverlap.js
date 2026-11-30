@@ -30,15 +30,17 @@ export function getReviewAccountLabel(accountsById, id) {
 }
 
 export function getOccurrenceReferences(source, bucketsById) {
-  const bucketId = sourceType(source) === 'transfer' ? transferBucket(source) : undefined;
+  const type = sourceType(source);
+  const bucketId = type === 'transfer' ? transferBucket(source) : undefined;
   const bucket = bucketsById.get(bucketId);
   const explicitDestination = source.toAccountId;
   const hasDestination = explicitDestination != null && explicitDestination !== '';
   const linkedDestination = !hasDestination && !bucket?.deletedAt
     ? bucket?.linkedAccountId || bucket?.accountId : undefined;
+  const accountId = type === 'income' ? source.fromAccountId : sourceAccount(source);
+  const destinationId = type === 'income' ? source.accountId : hasDestination ? explicitDestination : linkedDestination;
   return {
-    accountId: sourceAccount(source), bucketId, bucket, explicitDestination, linkedDestination,
-    destinationId: hasDestination ? explicitDestination : linkedDestination,
+    accountId, bucketId, bucket, linkedDestination, destinationId,
   };
 }
 

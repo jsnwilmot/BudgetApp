@@ -194,6 +194,9 @@ def desktop(env, screenshots):
         expect(comparison.get_by_role("listitem")).to_have_count(2)
         expect(missing.get_by_text("Cannot assess", exact=True)).to_be_visible()
         expect(missing.get_by_role("list", name="Potential matching occurrences")).to_have_count(0)
+        deposit = comparison.get_by_role("listitem").filter(has_text="dec-salary")
+        expect(deposit.get_by_text("Schedule destination account · Old Cash", exact=True)).to_be_visible()
+        expect(deposit.get_by_text("Schedule source account · No account recorded", exact=True)).to_be_visible()
         saved_occurrence = comparison.get_by_role("listitem").filter(has_text="dec-saving")
         for label in ("transfer · 1 assigned occurrence", "Validated · Current amount $100.00",
                       "Amount basis · Validated saved planned amount", "Savings bucket · Old bucket",

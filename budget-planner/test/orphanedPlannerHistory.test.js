@@ -239,6 +239,12 @@ test('account labels use exact records and distinguish explicit from current buc
   const linked = getOccurrenceReferences({ type: 'transfer', bucketId: 'bucket' }, buckets);
   assert.equal(linked.destinationId, 'bank');
   assert.equal(linked.bucket.name, 'Reserve');
+  const income = getOccurrenceReferences({ type: 'income', accountId: 'bank' }, buckets);
+  assert.equal(income.destinationId, 'bank');
+  assert.equal(income.accountId, undefined);
+  const expense = getOccurrenceReferences({ type: 'expense', accountId: 'bank' }, buckets);
+  assert.equal(expense.accountId, 'bank');
+  assert.equal(expense.destinationId, undefined);
 });
 
 test('changes to stored schedules, entries or cadence invalidate manual comparison until refreshed', () => {
