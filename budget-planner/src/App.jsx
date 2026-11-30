@@ -60,7 +60,9 @@ import {
   saveCategory,
   savePlannerEntry,
   savePlannerSettings,
+  getSavingsBucketForEdit,
   saveSavingsBucket,
+  saveSavingsBucketFromEditor,
   saveSavingsBucketAdjustment,
   saveScheduledItem,
   saveTransfer,
@@ -849,30 +851,24 @@ export default function App() {
 
   }, []);
 
-  const handleSaveSavingsBucket = useCallback(async (updatedBucket) => {
-    try {
-      const savedBucket = await saveSavingsBucket(updatedBucket);
+  const handleSaveSavingsBucket = useCallback(async (updatedBucket, stored, accountId, confirmedLinkChange) => {
+    const savedBucket = await saveSavingsBucketFromEditor(updatedBucket, stored, accountId, confirmedLinkChange);
 
-      setSavingsBuckets((currentBuckets) => {
-        const exists = currentBuckets.some(
-          (bucket) => bucket.id === savedBucket.id
+    setSavingsBuckets((currentBuckets) => {
+      const exists = currentBuckets.some(
+        (bucket) => bucket.id === savedBucket.id
+      );
+
+      if (exists) {
+        return currentBuckets.map((bucket) =>
+          bucket.id === savedBucket.id ? savedBucket : bucket
         );
+      }
 
-        if (exists) {
-          return currentBuckets.map((bucket) =>
-            bucket.id === savedBucket.id ? savedBucket : bucket
-          );
-        }
+      return [...currentBuckets, savedBucket];
+    });
 
-        return [...currentBuckets, savedBucket];
-      });
-
-      setStatusMessage('Savings bucket saved.');
-    } catch (error) {
-      console.error(error);
-      setStatusMessage('Could not save savings bucket.');
-    }
-
+    setStatusMessage('Savings bucket saved.');
   }, []);
 
   const handleDeleteSavingsBucket = useCallback(async ({
@@ -1376,6 +1372,7 @@ export default function App() {
               plannerEntries={plannerEntries}
               settings={settings}
               onSaveSavingsBucket={handleSaveSavingsBucket}
+              onReadSavingsBucketForEdit={getSavingsBucketForEdit}
               onDeleteSavingsBucket={handleDeleteSavingsBucket}
               onSaveSavingsBucketAdjustment={handleSaveSavingsBucketAdjustment}
               onDeleteSavingsBucketAdjustment={handleDeleteSavingsBucketAdjustment}

@@ -232,6 +232,12 @@ and direction match.
 
 ## Data Health Checks
 
+When adding a savings bucket, choose its **Linked savings account** from
+your active Savings accounts. Existing buckets show the current link or
+the reason it needs review. To replace that link, choose an account, confirm
+the replacement, and select **Save Bucket**. Historical transfer destinations
+still depend on their original evidence.
+
 Open **Account reference details** to review missing or conflicting links on
 savings buckets, scheduled transfers, saved Planner transfers and manual
 adjustments. A scheduled transfer can use its bucket’s linked savings account.

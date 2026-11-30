@@ -5,6 +5,7 @@ export const RELEASE_NOTES = {
   title: "What's New",
   date: '2026-11-30',
   highlights: [
+    'Choose a linked Savings account when adding a bucket. The editor shows links that need review and asks for confirmation before replacing one.',
     'Choose a calendar year in Planner or use Today to return to the current pay period. The Dashboard keeps your configured forecast range.',
     'The current pay period has a teal header, a circular marker, and a column outline, including when it started in the previous year.',
     'Inspect saved entries dated before the Planner start in a separate read-only section. These entries stay outside calculated pay periods and totals.',
