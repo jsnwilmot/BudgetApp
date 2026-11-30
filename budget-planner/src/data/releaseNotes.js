@@ -1,4 +1,4 @@
-export const APP_VERSION = '2.5.1';
+export const APP_VERSION = '2.5.2';
 
 export const RELEASE_NOTES = {
   version: APP_VERSION,
