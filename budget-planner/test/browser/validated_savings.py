@@ -112,7 +112,11 @@ def verify_desktop(env, screenshots):
         page.emulate_media(media="print")
         expect(current).to_be_visible()
         expect(savings_row(page).get_by_role("rowheader")).to_be_visible()
-        assert page.pdf(format="A4", landscape=True).startswith(b"%PDF-")
+        assert grid.evaluate("grid => getComputedStyle(grid).maxHeight === 'none' && getComputedStyle(grid).overflowY === 'visible'")
+        printed = page.pdf(format="A4", landscape=True)
+        assert printed.startswith(b"%PDF-")
+        if screenshots:
+            (screenshots / "planner-print.pdf").write_bytes(printed)
         page.emulate_media(media="screen")
         assert_readonly(page, original)
         print("PASS Issue #62 desktop row order, identifier, currency, readonly, both years, active period and Planner print", flush=True)

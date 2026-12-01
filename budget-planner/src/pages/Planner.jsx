@@ -509,7 +509,7 @@ export default function Planner({
           aria-label="Scrollable pay periods"
           tabIndex={0}
           onScroll={(event) => updateViewport(event.currentTarget)}
-          className="max-h-[72vh] overflow-auto"
+          className="max-h-[72vh] overflow-auto print:max-h-none print:overflow-visible"
         >
           {periodCount === 0 ? (
             <p className="p-4 text-sm text-slate-600">
