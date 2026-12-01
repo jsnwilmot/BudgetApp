@@ -1,0 +1,287 @@
+{
+  "appMetadata": [
+    {
+      "id": "app-metadata",
+      "dataMode": "custom",
+      "createdAt": "2026-06-03T00:00:00.000Z",
+      "updatedAt": "2026-06-03T00:00:00.000Z",
+      "onboardingCompletedAt": "2026-06-03T00:00:00.000Z",
+      "plannerLastEntryMarker": {
+        "plannerItemId": "historical-fee",
+        "occurrenceId": "2027-01-13",
+        "cellKey": "historical-fee__2027-01-13"
+      }
+    }
+  ],
+  "appSettings": [
+    {
+      "id": "app-settings",
+      "currency": "CAD",
+      "payPeriodAnchorDate": "2026-06-03",
+      "payFrequencyDays": 14,
+      "projectionMonths": 12,
+      "monthlyBillAssignmentRule": "previous-pay-period"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "cash",
+      "name": "Synthetic Chequing",
+      "type": "chequing",
+      "startingBalance": 1000
+    },
+    {
+      "id": "bank-a",
+      "name": "Synthetic Active Savings",
+      "type": "savings",
+      "startingBalance": 500
+    },
+    {
+      "id": "bank-b",
+      "name": "Synthetic Archived Savings",
+      "type": "savings",
+      "startingBalance": 200,
+      "active": false
+    }
+  ],
+  "budgetTargets": [
+    {
+      "id": "Old-budget",
+      "categoryId": "Old-category",
+      "amount": 55
+    }
+  ],
+  "categories": [
+    {
+      "id": "Old-category",
+      "name": "Old expense",
+      "type": "expense"
+    }
+  ],
+  "manualAdjustments": [
+    {
+      "id": "savings-credit",
+      "date": "2026-12-30",
+      "payPeriodDate": "2026-12-30",
+      "accountId": "bank-a",
+      "amount": 9
+    },
+    {
+      "id": "savings-debit",
+      "date": "2027-01-13",
+      "payPeriodDate": "2027-01-13",
+      "accountId": "bank-b",
+      "amount": -11
+    }
+  ],
+  "plannerEntries": [
+    {
+      "entryKey": "confirmed-contribution__2026-12-30",
+      "scheduledItemId": "confirmed-contribution",
+      "payPeriodDate": "2026-12-30",
+      "plannedAmount": 100,
+      "useActual": false,
+      "validated": true,
+      "scheduledItemSnapshot": {
+        "id": "confirmed-contribution",
+        "name": "Synthetic confirmed contribution",
+        "type": "transfer",
+        "amount": 100,
+        "startDate": "2026-12-30",
+        "frequency": "once",
+        "active": true,
+        "accountId": "cash",
+        "savingsBucketId": "reserve"
+      },
+      "scheduledItemSnapshotProvenance": "captured-at-entry-save"
+    },
+    {
+      "entryKey": "historical-interest__2026-12-30",
+      "scheduledItemId": "historical-interest",
+      "payPeriodDate": "2026-12-30",
+      "plannedAmount": 60,
+      "useActual": false,
+      "validated": true,
+      "scheduledItemSnapshot": {
+        "id": "historical-interest",
+        "name": "Synthetic interest",
+        "type": "income",
+        "amount": 60,
+        "startDate": "2026-12-30",
+        "frequency": "once",
+        "active": true,
+        "accountId": "bank-a"
+      },
+      "scheduledItemSnapshotProvenance": "captured-at-entry-save"
+    },
+    {
+      "entryKey": "historical-fee__2027-01-13",
+      "scheduledItemId": "historical-fee",
+      "payPeriodDate": "2027-01-13",
+      "plannedAmount": 50,
+      "useActual": true,
+      "validated": true,
+      "scheduledItemSnapshot": {
+        "id": "historical-fee",
+        "name": "Synthetic fee",
+        "type": "expense",
+        "amount": 25,
+        "startDate": "2027-01-13",
+        "frequency": "once",
+        "active": true,
+        "accountId": "bank-a"
+      },
+      "scheduledItemSnapshotProvenance": "captured-at-entry-save",
+      "actualAmount": 28,
+      "lineItems": [
+        {
+          "id": "fee-a",
+          "amount": 20,
+          "description": "Synthetic fee part A"
+        },
+        {
+          "id": "fee-b",
+          "amount": 5,
+          "description": "Synthetic fee part B"
+        }
+      ]
+    }
+  ],
+  "savingsBucketAdjustments": [
+    {
+      "id": "allocation-in",
+      "date": "2026-12-30",
+      "payPeriodDate": "2026-12-30",
+      "bucketId": "reserve",
+      "amount": 17
+    },
+    {
+      "id": "allocation-out",
+      "date": "2027-01-13",
+      "payPeriodDate": "2027-01-13",
+      "bucketId": "reserve",
+      "amount": -6
+    }
+  ],
+  "savingsBuckets": [
+    {
+      "id": "reserve",
+      "name": "Synthetic Reserve",
+      "linkedAccountId": "bank-a",
+      "startingAmount": 150
+    },
+    {
+      "id": "archived-bucket",
+      "name": "Synthetic archived bucket",
+      "linkedAccountId": "bank-b",
+      "startingAmount": 0,
+      "active": false,
+      "deletedAt": "2026-06-03T00:00:00.000Z"
+    }
+  ],
+  "scheduledItems": [
+    {
+      "id": "confirmed-contribution",
+      "name": "Synthetic confirmed contribution",
+      "type": "transfer",
+      "amount": 100,
+      "startDate": "2026-12-30",
+      "frequency": "once",
+      "active": true,
+      "accountId": "cash",
+      "savingsBucketId": "reserve"
+    },
+    {
+      "id": "forecast-contribution",
+      "name": "Synthetic forecast contribution",
+      "type": "transfer",
+      "amount": 45,
+      "startDate": "2026-12-30",
+      "frequency": "once",
+      "active": true,
+      "accountId": "cash",
+      "savingsBucketId": "reserve"
+    },
+    {
+      "id": "historical-interest",
+      "name": "Synthetic interest",
+      "type": "income",
+      "amount": 60,
+      "startDate": "2026-12-30",
+      "frequency": "once",
+      "active": true,
+      "accountId": "cash"
+    },
+    {
+      "id": "historical-fee",
+      "name": "Synthetic fee",
+      "type": "expense",
+      "amount": 25,
+      "startDate": "2027-01-13",
+      "frequency": "once",
+      "active": true,
+      "accountId": "cash"
+    }
+  ],
+  "transfers": [
+    {
+      "id": "recorded-in",
+      "date": "2026-12-30",
+      "payPeriodDate": "2026-12-30",
+      "fromAccountId": "cash",
+      "toAccountId": "bank-a",
+      "transferType": "to_savings_bucket",
+      "amount": 35,
+      "validated": true,
+      "notes": "Synthetic recorded-in",
+      "bucketId": "reserve"
+    },
+    {
+      "id": "draft-in",
+      "date": "2026-12-30",
+      "payPeriodDate": "2026-12-30",
+      "fromAccountId": "cash",
+      "toAccountId": "bank-a",
+      "transferType": "to_savings_bucket",
+      "amount": 70,
+      "validated": false,
+      "notes": "Synthetic draft-in",
+      "bucketId": "reserve"
+    },
+    {
+      "id": "within-savings",
+      "date": "2026-12-30",
+      "payPeriodDate": "2026-12-30",
+      "fromAccountId": "bank-a",
+      "toAccountId": "bank-b",
+      "transferType": "account_transfer",
+      "amount": 40,
+      "validated": true,
+      "notes": "Synthetic within-savings"
+    },
+    {
+      "id": "recorded-out",
+      "date": "2027-01-13",
+      "payPeriodDate": "2027-01-13",
+      "fromAccountId": "bank-a",
+      "toAccountId": "cash",
+      "transferType": "from_savings_bucket",
+      "amount": 30,
+      "validated": true,
+      "notes": "Synthetic recorded-out",
+      "bucketId": "reserve"
+    },
+    {
+      "id": "draft-out",
+      "date": "2027-01-13",
+      "payPeriodDate": "2027-01-13",
+      "fromAccountId": "bank-a",
+      "toAccountId": "cash",
+      "transferType": "from_savings_bucket",
+      "amount": 80,
+      "validated": false,
+      "notes": "Synthetic draft-out",
+      "bucketId": "reserve"
+    }
+  ]
+}

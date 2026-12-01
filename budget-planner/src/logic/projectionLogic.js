@@ -403,18 +403,21 @@ function sumTransferEffectsForAccounts(effects, accountIds) {
   let chequingBalance = startingChequingBalance;
   let validatedChequingBalance = startingChequingBalance;
 
-  let savingsBalance = accounts
+  const startingSavingsBalance = accounts
     .filter((account) => account.type === 'savings')
     .reduce(
       (total, account) => total + (Number(account.startingBalance) || 0),
       0
     );
+  let savingsBalance = startingSavingsBalance;
+  let validatedSavingsBalance = startingSavingsBalance;
   const accountTypeById = new Map(
     accounts.map((account) => [account.id, account.type])
   );
 
   const projectedChequing = {};
   const validatedChequing = {};
+  const validatedSavings = {};
   const projectedSavings = {};
   const totalIncome = {};
   const totalExpenses = {};
@@ -494,6 +497,10 @@ function sumTransferEffectsForAccounts(effects, accountIds) {
       transferEffectsForPeriod,
       savingsAccountIds
     );
+    const validatedSavingsTransferEffect = sumTransferEffectsForAccounts(
+      validatedTransferEffects,
+      savingsAccountIds
+    );
 
     chequingBalance +=
       scheduledAccountEffects.chequing +
@@ -509,6 +516,11 @@ function sumTransferEffectsForAccounts(effects, accountIds) {
       savingsAdjustments +
       savingsBucketAdjustmentsForPeriod +
       savingsTransferEffect;
+    validatedSavingsBalance +=
+      validatedScheduledAccountEffects.savings +
+      savingsAdjustments +
+      savingsBucketAdjustmentsForPeriod +
+      validatedSavingsTransferEffect;
 
     totalIncome[period.date] = totals.income;
     totalExpenses[period.date] = totals.expenses;
@@ -521,6 +533,7 @@ function sumTransferEffectsForAccounts(effects, accountIds) {
       scheduledAccountEffects.chequing + chequingTransferEffect;
     projectedChequing[period.date] = chequingBalance;
     validatedChequing[period.date] = validatedChequingBalance;
+    validatedSavings[period.date] = validatedSavingsBalance;
     projectedSavings[period.date] = savingsBalance;
   });
 
@@ -560,6 +573,12 @@ function sumTransferEffectsForAccounts(effects, accountIds) {
       name: 'Validated Chequing',
       type: 'balance',
       amountsByPeriod: validatedChequing,
+    },
+    {
+      id: 'validated-savings',
+      name: 'Validated Savings',
+      type: 'balance',
+      amountsByPeriod: validatedSavings,
     },
     {
       id: 'projected-savings',

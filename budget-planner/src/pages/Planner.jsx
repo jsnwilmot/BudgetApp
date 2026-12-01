@@ -135,7 +135,7 @@ function PlannerRow({
   const inactive = row.item?.active === false;
 
   return (
-    <tr className={getRowClass(row.type)}>
+    <tr className={getRowClass(row.type)} data-row-id={row.id}>
       <th scope="row" className="sticky left-0 z-30 break-words border border-slate-200 bg-inherit px-3 py-2 text-left text-sm">
         {row.name}
         {inactive || endDate ? (
@@ -509,7 +509,7 @@ export default function Planner({
           aria-label="Scrollable pay periods"
           tabIndex={0}
           onScroll={(event) => updateViewport(event.currentTarget)}
-          className="max-h-[72vh] overflow-auto"
+          className="max-h-[72vh] overflow-auto print:max-h-none print:overflow-visible"
         >
           {periodCount === 0 ? (
             <p className="p-4 text-sm text-slate-600">

@@ -210,6 +210,11 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Budgets display readable stacked cards on mobile.
 - [ ] Add/edit transaction-related source records work on mobile.
 - [ ] Pay Period Planner fits mobile with only intentional internal scrolling.
+- [ ] On a synthetic profile, find Validated Savings between Validated Chequing
+  and Projected Savings. Confirm the cells are read-only, follow the active
+  period highlight, and carry forward from December to January. Compare
+  approved adjustments and validated transfers, then confirm Planner CSV,
+  Reports, and the saved database are unchanged by viewing the row.
 - [ ] Reports open on mobile without chart overflow.
 - [ ] Settings/Data Management fits mobile.
 - [ ] Import preview and overwrite confirmation fit mobile.
