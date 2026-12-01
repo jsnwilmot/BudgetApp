@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getBackupFileName,
   validateBackupFile
 } from "../services/backupService";
 import { createFullBackup, isFullBackup, validateFullBackup } from "../services/fullBackup";
-import { PreRestoreDataChangedError, readBackupSnapshot } from "../data/db";
+import { PreRestoreDataChangedError, readBackupSnapshot, readTransferValidationHealth } from "../data/db";
 import {
   getDataHealthSummary
 } from "../data/migrations";
@@ -22,6 +22,50 @@ const ACCOUNT_REVIEW_LABELS = {
   transactions: "Review Transactions",
 };
 const ACCOUNT_FIELD_LABELS = { accountId: "Account", fromAccountId: "Source account", toAccountId: "Destination account" };
+
+function TransferValidationHealth({ check }) {
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    let current = true;
+    readTransferValidationHealth().then((counts) => {
+      if (current) setResult({ check, counts });
+    }).catch(() => {
+      if (current) setResult({ check, unavailable: true });
+    });
+    return () => { current = false; };
+  }, [check]);
+
+  const status = result?.check === check ? result : null;
+  return (
+    <section aria-labelledby="transfer-validation-health" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+      <h3 id="transfer-validation-health" className="font-semibold text-slate-950">Manual transfer validation flags</h3>
+      {!status && <p role="status" className="mt-1 text-slate-600">Checking saved manual transfers…</p>}
+      {status?.unavailable && (
+        <p role="alert" className="mt-1 text-amber-900">
+          Validation flag counts are unavailable. Could not read saved manual transfers. Run Health Check to try again.
+        </p>
+      )}
+      {status?.counts && (
+        <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+          {[
+            ['Legacy "true" flags', status.counts.legacyTrue],
+            ['Legacy "false" flags', status.counts.legacyFalse],
+            ["Malformed flags", status.counts.malformed],
+            ["Missing flags", status.counts.missing],
+          ].map(([label, count]) => (
+            <div key={label} className="flex justify-between gap-3 rounded-lg bg-white px-3 py-2">
+              <dt className="text-slate-600">{label}</dt>
+              <dd className="font-semibold text-slate-950">{count}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-2 text-slate-600">
+        Only true and the legacy string "true" count as validated. This check leaves saved flags as stored.
+      </p>
+    </section>
+  );
+}
 
 function getDatedFileName(prefix, extension) {
   return `${prefix}-${getLocalToday()}.${extension}`;
@@ -617,8 +661,7 @@ export default function DataManagement({
 
   function handleRunHealthCheck() {
     clearMessages();
-    setHealthCheckNonce(Date.now());
-    setSuccessMessage("Data Health rechecked. No records were changed.");
+    setHealthCheckNonce((current) => current + 1);
   }
 
   async function handleResetToEmptyState() {
@@ -874,6 +917,8 @@ export default function DataManagement({
               ))}
             </dl>
           ) : null}
+
+          <TransferValidationHealth check={healthCheckNonce} />
 
           <div className="mt-4 flex flex-wrap gap-3">
             <button

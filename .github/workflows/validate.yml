@@ -87,6 +87,7 @@ jobs:
           python test/browser/account_reference_diagnostics.py --chromium "$chromium"
           python test/browser/savings_bucket_link.py --chromium "$chromium"
           python test/browser/orphaned_planner_history.py --chromium "$chromium"
+          python test/browser/manual_transfer_validation.py --chromium "$chromium"
 
       - name: Check build output and tracked files
         run: |

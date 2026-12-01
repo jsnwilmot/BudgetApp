@@ -194,6 +194,14 @@ export default function Help() {
 
         <HelpCard title="Data Health">
           <p>
+            Manual transfer validation flags reports older text values, missing flags,
+            and values FinPath does not recognize. Only true and the exact text "true"
+            count toward validated balances. If a transfer was previously counted by
+            mistake, Validated Chequing or a validated bucket balance may change.
+            Run Health Check to retry an unavailable result. Looking at the check
+            leaves the original saved flags intact.
+          </p>
+          <p>
             Choose Review orphaned Planner history to inspect saved entries
             whose schedules are missing. Filter by year, validation, or overlap
             status. The summary shows validated entries before and after the

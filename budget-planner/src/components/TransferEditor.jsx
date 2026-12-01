@@ -6,6 +6,7 @@ import {
   validateTransfer,
 } from '../logic/transferLogic';
 import { getLocalToday } from '../logic/dateLogic';
+import { safeBoolean } from '../utils/safeBoolean';
 
 const TRANSFER_TYPE_OPTIONS = [
   { value: 'to_savings_bucket', label: 'To Savings Bucket' },
@@ -44,7 +45,7 @@ export default function TransferEditor({
         '',
       transferType: transfer?.transferType || baseTransfer.transferType,
       notes: transfer?.notes || '',
-      validated: Boolean(transfer?.validated),
+      validated: safeBoolean(transfer?.validated),
     };
   });
   const [error, setError] = useState('');

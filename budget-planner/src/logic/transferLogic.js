@@ -1,5 +1,6 @@
 import { getLocalToday } from './dateLogic';
 import { isValidDateString } from './scheduledItemLogic';
+import { safeBoolean } from '../utils/safeBoolean';
 
 const TRANSFER_TYPES = [
   'to_savings_bucket',
@@ -109,10 +110,21 @@ export function normalizeTransfer(transfer = {}) {
       safeTransfer.savingsBucketId || safeTransfer.bucketId || null,
     transferType,
     notes: String(safeTransfer.notes || ''),
-    validated: Boolean(safeTransfer.validated),
+    validated: safeBoolean(safeTransfer.validated),
     createdAt: safeTransfer.createdAt || timestamp,
     updatedAt: safeTransfer.updatedAt || timestamp,
   };
+}
+
+export function getTransferValidationCounts(records) {
+  const counts = { legacyTrue: 0, legacyFalse: 0, malformed: 0, missing: 0 };
+  for (const record of records) {
+    if (!Object.hasOwn(record, 'validated')) counts.missing++;
+    else if (record.validated === 'true') counts.legacyTrue++;
+    else if (record.validated === 'false') counts.legacyFalse++;
+    else if (typeof record.validated !== 'boolean') counts.malformed++;
+  }
+  return counts;
 }
 
 export function getTransferAccountEffects(transfer = {}) {

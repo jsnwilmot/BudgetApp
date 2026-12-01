@@ -10,9 +10,11 @@ import {
 } from './seedData';
 import { getSavedPlannerReview, getSavedAmount } from '../logic/plannerHistory';
 import { getAccountReferenceIssues, getMissingAccountFields } from '../logic/accountReferenceDiagnostics';
+import { safeBoolean } from '../utils/safeBoolean';
 import { APP_VERSION } from './releaseNotes';
 
 export { APP_VERSION } from './releaseNotes';
+export { safeBoolean } from '../utils/safeBoolean';
 
 export const APP_DATA_VERSION = 2;
 export const BACKUP_APP_NAME = 'BudgetApp';
@@ -67,13 +69,6 @@ export function safeNumber(value, fallback = 0) {
 
   const numberValue = Number(value);
   return Number.isFinite(numberValue) ? numberValue : fallback;
-}
-
-export function safeBoolean(value, fallback = false) {
-  if (typeof value === 'boolean') return value;
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  return fallback;
 }
 
 export function createTimestamp() {

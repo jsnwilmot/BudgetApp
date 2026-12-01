@@ -111,6 +111,11 @@ Use this checklist after visual, documentation, PWA, or release-note changes.
 - [ ] Data Health loads.
 - [ ] Data Health reports the currently loaded IndexedDB data and does not show stale full-app localStorage data.
 - [ ] Data Health shows collection counts.
+- [ ] On a synthetic profile, check manual-transfer validation flags for
+  legacy true and false strings, malformed and missing values. Retry after
+  a read failure and verify that no inspection writes occur. Compare both
+  directions of validated transfer activity and restore the exact raw flags
+  from a complete backup.
 - [ ] In Data Health, check Account not found and expand technical details
   for the missing fields and IDs. Open Review orphaned Planner history.
   Check the totals, the current anchor and the count outside evaluated periods.
