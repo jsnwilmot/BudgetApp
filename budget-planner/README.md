@@ -232,6 +232,13 @@ and direction match.
 
 ## Data Health Checks
 
+**Manual transfer validation flags** shows counts from the original saved
+records, including recognized legacy strings, malformed flags and missing
+flags. Only boolean `true` and the exact string `"true"` contribute to
+validated balances. Projected balances still include unvalidated transfers.
+Run Health Check to retry an unavailable result. The check leaves stored
+records intact, and a complete backup preserves the original flags.
+
 Choose **Review orphaned Planner history** in Data Health or Planner to see
 saved entries whose schedule is missing. The review covers all saved dates
 and filters by year, validation and overlap status. The summary shows how

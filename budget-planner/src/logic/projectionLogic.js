@@ -21,6 +21,7 @@ import {
   isConfirmedPlannerSource,
 } from './plannerHistory';
 import { formatCurrency } from '../utils/currency';
+import { safeBoolean } from '../utils/safeBoolean';
 
 export { formatCurrency };
 
@@ -483,7 +484,7 @@ function sumTransferEffectsForAccounts(effects, accountIds) {
       chequingAccountIds
     );
     const validatedTransferEffects = transferRecordsForPeriod
-      .filter((transfer) => transfer.validated)
+      .filter((transfer) => safeBoolean(transfer.validated))
       .map(getTransferAccountEffects);
     const validatedChequingTransferEffect = sumTransferEffectsForAccounts(
       validatedTransferEffects,
@@ -748,7 +749,7 @@ export function buildSavingsBucketProjection({
       transfers
         .filter((transfer) => transfer.bucketId === bucket.id)
         .filter((transfer) => transfer.payPeriodDate === period.date)
-        .filter((transfer) => transfer.validated)
+        .filter((transfer) => safeBoolean(transfer.validated))
         .forEach((transfer) => {
           const amount = Number(transfer.amount) || 0;
 

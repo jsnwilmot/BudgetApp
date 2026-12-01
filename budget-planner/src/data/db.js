@@ -18,7 +18,7 @@ import {
   getPlannerEntryIdentity,
   preserveLegacyPlannerSource,
 } from '../logic/plannerHistory';
-import { normalizeTransfer } from '../logic/transferLogic';
+import { getTransferValidationCounts, normalizeTransfer } from '../logic/transferLogic';
 import { isEligibleSavingsAccount } from '../logic/savingsBucketLink';
 import {
   APP_DATA_VERSION,
@@ -1422,6 +1422,21 @@ export async function deleteSavingsBucketAdjustment(id) {
       resolve,
       reject,
       errorMessage: 'Failed to delete savings bucket adjustment.',
+    });
+  });
+}
+
+export async function readTransferValidationHealth() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES.transfers, 'readonly');
+    const request = transaction.objectStore(STORES.transfers).getAll();
+    resolveOnTransactionComplete({
+      transaction,
+      resolve,
+      reject,
+      value: () => getTransferValidationCounts(request.result),
+      errorMessage: 'Could not read saved transfer validation flags.',
     });
   });
 }
