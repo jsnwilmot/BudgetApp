@@ -14,6 +14,7 @@ const plannerTotals = [
   ['Net Chequing Change', 'Income minus total expenses.'],
   ['Projected Chequing', 'Forecast chequing after planned and actual items.'],
   ['Validated Chequing', 'Chequing based only on confirmed/validated items.'],
+  ['Validated Savings', 'The Planner savings balance using validated activity and signed corrections.'],
   ['Projected Savings', 'Forecast savings after transfers and savings adjustments.'],
 ];
 
@@ -436,6 +437,16 @@ export default function Help() {
       </HelpCard>
 
       <HelpCard title="Planner Total Rows">
+        <p>
+          Validated Savings carries forward the opening balances of all savings
+          accounts, including archived accounts. It adds confirmed scheduled
+          savings activity, eligible legs of validated manual transfers, and
+          positive or negative savings account and bucket adjustments. Only true
+          and the exact legacy text "true" count as validated manual transfers.
+          Scheduled savings transfers follow the Planner's existing aggregate
+          rule. This is a Planner balance. Review bank statements and individual
+          bucket balances separately.
+        </p>
         <div className="grid gap-3 md:grid-cols-2">
           {plannerTotals.map(([title, description]) => (
             <div key={title} className="rounded-xl border border-slate-200 p-3">

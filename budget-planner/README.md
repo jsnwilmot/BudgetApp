@@ -88,6 +88,18 @@ separately recorded activity.
 
 ## Planner Years and Forecast
 
+**Validated Savings** is a read-only Planner balance carried across pay periods
+and years. It starts from the same savings account opening balances as Projected
+Savings, including archived savings accounts. It includes validated scheduled
+activity, both eligible legs of validated manual transfers, and signed savings
+account and bucket adjustments. Manual transfers qualify with boolean `true`
+or the exact legacy string `"true"`.
+
+Scheduled savings transfers follow the Planner's existing aggregate convention.
+Transfers within savings net to zero. Existing duplicate warnings still need
+review. Bucket balances track allocations separately, and reconciling the
+Planner balance against a bank statement is a separate step.
+
 Planner opens at the current pay period. Use **Previous Year**, **Planner
 year**, or **Next Year** to display a calendar year, then scroll inside the
 grid. **Today** returns to the current pay period and scrolls to its column.

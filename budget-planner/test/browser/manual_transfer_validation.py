@@ -67,13 +67,12 @@ def verify_unchanged(page, before):
 def verify_balances(page):
     open_planner(page)
     for year, date, values in (
-        (2026, DECEMBER, ("$184.00", "$393.00", "$449.00")),
-        (2027, JANUARY, ("$409.00", "$517.00", "$329.00")),
+        (2026, DECEMBER, ("$184.00", "$393.00", "$240.00", "$449.00")),
+        (2027, JANUARY, ("$409.00", "$517.00", "$221.00", "$329.00")),
     ):
         select_year(page, year)
-        for label, amount in zip(("Projected Chequing", "Validated Chequing", "Projected Savings"), values):
+        for label, amount in zip(("Projected Chequing", "Validated Chequing", "Validated Savings", "Projected Savings"), values):
             verify_balance(page, label, date, amount)
-    assert page.get_by_role("rowheader", name="Validated Savings", exact=True).count() == 0
     navigate(page, "Manage")
     page.get_by_role("button", name="Savings Buckets", exact=False).click()
     for label, amount in (("Current Validated Buckets", "$166.00"), ("Current Projected Buckets", "$274.00")):

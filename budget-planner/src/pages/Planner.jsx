@@ -135,7 +135,7 @@ function PlannerRow({
   const inactive = row.item?.active === false;
 
   return (
-    <tr className={getRowClass(row.type)}>
+    <tr className={getRowClass(row.type)} data-row-id={row.id}>
       <th scope="row" className="sticky left-0 z-30 break-words border border-slate-200 bg-inherit px-3 py-2 text-left text-sm">
         {row.name}
         {inactive || endDate ? (

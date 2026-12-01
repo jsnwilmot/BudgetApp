@@ -44,7 +44,8 @@ function balances(transfers) {
   const [bucket] = buildSavingsBucketProjection({ ...input, ...planner });
   const pair = (amounts) => [amounts[december], amounts[january]];
   return {
-    plannedRows: planner.projectionRows.filter(({ id }) => id !== 'validated-chequing'),
+    plannedRows: planner.projectionRows.filter(({ id }) => !['validated-chequing', 'validated-savings'].includes(id)),
+    validatedSavings: pair(planner.projectionRows.find(({ id }) => id === 'validated-savings').amountsByPeriod),
     validatedChequing: pair(planner.projectionRows.find(({ id }) => id === 'validated-chequing').amountsByPeriod),
     projectedChequing: pair(planner.projectionRows.find(({ id }) => id === 'projected-chequing').amountsByPeriod),
     projectedSavings: pair(planner.projectionRows.find(({ id }) => id === 'projected-savings').amountsByPeriod),
@@ -84,6 +85,8 @@ test('corrected validated Chequing and bucket legs carry across years with proje
   // Withdrawals: planned 105, old validated 75, corrected 4.
   assert.deepEqual(legacy.validatedChequing, [844, 919]);
   assert.deepEqual(current.validatedChequing, [978, 982]);
+  assert.deepEqual(legacy.validatedSavings, [656, 581]);
+  assert.deepEqual(current.validatedSavings, [522, 518]);
   assert.deepEqual(legacy.validatedBucket, [356, 281]);
   assert.deepEqual(current.validatedBucket, [222, 218]);
   assert.deepEqual(current.bucketLegs, [22, 4]);

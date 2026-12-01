@@ -5,6 +5,7 @@ export const RELEASE_NOTES = {
   title: "What's New",
   date: '2026-11-30',
   highlights: [
+    'The Planner shows Validated Savings based on savings account opening balances, validated activity, and signed account and bucket adjustments. Bank-statement reconciliation remains a separate step.',
     'Manual transfers count as validated only with true or the exact legacy text "true". Validated Chequing and validated bucket balances may change if a saved flag was misread. Data Health shows legacy, malformed, and missing flags while preserving the saved records.',
     'Review saved Planner entries whose schedules are missing, see how many fall before the current Planner start, and compare current same-period occurrences when the saved source cannot be verified. Data Health shows missing account references with their original IDs in technical details.',
     'Choose an active linked Savings account when adding a bucket. To correct an existing link, choose the intended account, confirm the replacement, and save. The link-only update does not change financial calculations or rewrite saved historical transfers.',
